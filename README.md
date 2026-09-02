@@ -237,6 +237,11 @@ Read this section. It is the one that will save you time.
   memories out of an agent's context measurably improve task success? Nobody knows, including
   us. `validwhile export --format cxs` emits the intervention list so someone can run that
   experiment; see [docs/cxs-interop.md](docs/cxs-interop.md).
+- **No batching, so it does not scale to thousands of claims.** Each git predicate spawns its
+  own `git` subprocesses — roughly five per record — so a store with hundreds of records takes
+  seconds rather than milliseconds, and `--workers` barely helps because process spawning
+  dominates rather than I/O. Measure your own with `time validwhile check`. One shared diff
+  per commit range would fix this and has not been written.
 - **Alpha.** The record format and CLI may change before 1.0.
 
 ## Not built yet

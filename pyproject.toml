@@ -57,7 +57,23 @@ Changelog = "https://github.com/jimmyjames177414/validwhile/blob/main/CHANGELOG.
 packages = ["src/validwhile"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/schemas", "/docs", "/examples", "/README.md", "/LICENSE"]
+include = [
+  "/src",
+  "/tests",
+  "/schemas",
+  "/docs",
+  "/examples",
+  "/scripts",
+  "/README.md",
+  "/LICENSE",
+  "/CHANGELOG.md",
+  "/CONTRIBUTING.md",
+  "/NOVELTY.md",
+  "/SECURITY.md",
+  "/.pre-commit-hooks.yaml",
+]
+# Branding images are for the repository page, not for everyone who downloads the source.
+exclude = ["docs/*.png", "docs/*.jpg"]
 
 [tool.ruff]
 line-length = 100

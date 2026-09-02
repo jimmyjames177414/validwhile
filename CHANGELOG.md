@@ -63,7 +63,8 @@ Two bugs found by the test suite while writing it, both before release:
 
 Named here rather than stubbed: Mem0 / Zep / Letta adapters, an MCP server, LLM claim
 extraction, database-query and API-schema predicates, cascade invalidation, function-level
-evidence binding, and a web dashboard.
+evidence binding, batched git diffs (each record currently spawns its own subprocesses), and
+a web dashboard.
 
 [Unreleased]: https://github.com/jimmyjames177414/validwhile/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/jimmyjames177414/validwhile/releases/tag/v0.1.0
