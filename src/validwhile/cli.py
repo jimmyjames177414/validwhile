@@ -259,7 +259,8 @@ def _dry_run(memories: list[Memory], args: argparse.Namespace, out: TextIO) -> N
         if memory.valid_while.type == "command_exit_code":
             commands.append(memory)
 
-    print(f"{len(memories)} memories in this store.", file=out)
+    noun = "memory" if len(memories) == 1 else "memories"
+    print(f"{len(memories)} {noun} in this store.", file=out)
     print("model calls: 0 (validwhile never calls a model)", file=out)
     print(f"network requests: {0 if args.offline else len(network)}", file=out)
     for memory in network:

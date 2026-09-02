@@ -1,0 +1,27 @@
+name: Feature request
+description: Anything that is not a new predicate.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the README's **Not built yet** list first. Adapters for Mem0/Zep/Letta,
+        an MCP server, cascade invalidation and function-level evidence binding are all known
+        gaps with open issues, not oversights.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What goes wrong today. Please describe the situation, not the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you have in mind
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead

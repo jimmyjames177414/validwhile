@@ -1,0 +1,39 @@
+# Usage, in your own .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/jimmyjames177414/validwhile
+#       rev: v0.1.0
+#       hooks:
+#         - id: validwhile
+#
+# `--include-uncommitted` is the default here on purpose: at pre-commit time the change you
+# are about to make is in the index, not in HEAD, and a hook that could only see history would
+# tell you about yesterday's problem while waving through today's.
+#
+# `--offline` is the default too. A pre-commit hook must not be able to hang on a slow server,
+# and URL predicates report `suspect` rather than blocking you. Use the `validwhile-online`
+# hook, or a CI job, when you do want the network checked.
+
+- id: validwhile
+  name: validwhile (are the recorded claims still true?)
+  description: Fails the commit when a stored claim's evidence has changed.
+  entry: validwhile check --include-uncommitted --offline
+  language: python
+  pass_filenames: false
+  always_run: true
+
+- id: validwhile-online
+  name: validwhile (including URL checks)
+  description: Same as `validwhile`, but also re-validates URL predicates over the network.
+  entry: validwhile check --include-uncommitted
+  language: python
+  pass_filenames: false
+  always_run: true
+
+- id: validwhile-strict
+  name: "validwhile (strict: suspect fails too)"
+  description: Fails the commit on `suspect` as well as `stale`. Offline, so nothing hangs.
+  entry: validwhile check --include-uncommitted --offline --strict
+  language: python
+  pass_filenames: false
+  always_run: true

@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: py${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          # One each to catch path and process assumptions the Linux jobs cannot.
+          - os: macos-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.12"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The git predicates build their own repositories in a tmpdir, but a shallow
+          # checkout is exactly the situation `git_commit_reachable` has to reason about,
+          # so fetch everything and keep that path honest.
+          fetch-depth: 0
+
+      - name: Configure git for the test fixtures
+        shell: bash
+        run: |
+          git config --global init.defaultBranch main
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "validwhile CI"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install
+        run: uv sync --extra dev --python ${{ matrix.python-version }}
+
+      # NOTE: no secrets are configured for this workflow, anywhere. If a test ever needs
+      # one, it is wrong: validwhile calls no model and reaches no external service.
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Types
+        run: uv run mypy --strict src/
+
+      - name: Tests
+        run: uv run pytest -m "not live"
+
+      - name: The offline demo really runs
+        shell: bash
+        run: |
+          set +e
+          uv run python examples/stale_claude_md/demo.py
+          code=$?
+          set -e
+          if [ "$code" -ne 1 ]; then
+            echo "demo should have exited 1 (a stale claim), got $code"
+            exit 1
+          fi
+
+  exit-codes:
+    name: exit-code contract (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure git
+        run: |
+          git config --global init.defaultBranch main
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "validwhile CI"
+
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev
+
+      # The same script a contributor runs locally, so a break shows up the same way in
+      # both places. This is what pre-commit and CI adoption actually depend on.
+      - name: 0 clean, 1 stale, 2 usage
+        run: VALIDWHILE="$PWD/.venv/bin/validwhile" ./scripts/verify-exit-codes.sh

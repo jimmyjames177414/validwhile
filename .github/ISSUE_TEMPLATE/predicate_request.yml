@@ -1,0 +1,42 @@
+name: New predicate
+description: Propose a new kind of validity check.
+labels: [enhancement, predicate]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A predicate has to be **deterministic** and answerable without a model. If answering
+        it needs a judgement call, it does not belong here -- that is a different project.
+
+  - type: input
+    id: name
+    attributes:
+      label: Proposed type name
+      placeholder: "docker_image_digest"
+    validations:
+      required: true
+
+  - type: textarea
+    id: claim
+    attributes:
+      label: A real claim it would guard
+      description: An actual sentence from an instruction file, and what would silently make it false.
+    validations:
+      required: true
+
+  - type: textarea
+    id: unknown
+    attributes:
+      label: When would it return UNKNOWN?
+      description: |
+        The important question. List every case where the check cannot be evaluated --
+        tool missing, network down, file unreadable, output unparseable. Each of those
+        must report UNKNOWN rather than guessing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: prior-art
+    attributes:
+      label: Prior art
+      description: Who already does this? Naming it is not a weakness; every predicate here has ancestors.

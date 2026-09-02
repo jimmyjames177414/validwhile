@@ -40,7 +40,7 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
         if not outcomes:
             continue
         lines.append("")
-        lines.append(f"{state.value.upper():<7}({len(outcomes)})")
+        lines.append(_heading(state, len(outcomes)))
         for outcome in outcomes:
             lines.extend(_render_entry(outcome))
 
@@ -50,7 +50,7 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
             if not outcomes:
                 continue
             lines.append("")
-            lines.append(f"{state.value.upper():<7}({len(outcomes)})")
+            lines.append(_heading(state, len(outcomes)))
             for outcome in outcomes:
                 lines.append(f'  "{outcome.memory.claim}"')
                 lines.append(f"    why      {outcome.result.reason}")
@@ -63,6 +63,12 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
     lines.append("")
     lines.append(_summary(run))
     return "\n".join(lines).strip("\n") + "\n"
+
+
+def _heading(state: State, count: int) -> str:
+    # Width 8: the longest state name is SUSPECT at 7, so every heading keeps at least one
+    # space before the count and the section labels line up down the report.
+    return f"{state.value.upper():<8}({count})"
 
 
 def _summary(run: CheckRun) -> str:
