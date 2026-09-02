@@ -71,7 +71,8 @@ def _summary(run: CheckRun) -> str:
     noun = "memory" if run.total == 1 else "memories"
     if run.needs_attention == 0:
         return f"{run.total} {noun} checked, none need attention."
-    return f"{run.needs_attention} of {run.total} {noun} need attention."
+    verb = "needs" if run.needs_attention == 1 else "need"
+    return f"{run.needs_attention} of {run.total} {noun} {verb} attention."
 
 
 def _render_entry(outcome: CheckOutcome) -> list[str]:

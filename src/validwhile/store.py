@@ -17,7 +17,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import IO
 
-from .errors import StoreError, UsageError
+from .errors import RecordError, StoreError, UsageError
 from .models import Memory, to_iso, utcnow
 from .states import State
 
@@ -251,6 +251,11 @@ def read_jsonl(stream: IO[str]) -> Iterator[Memory]:
             raise UsageError(f"line {number} is not valid JSON: {exc}") from exc
         if not isinstance(payload, dict):
             raise UsageError(f"line {number} is not a JSON object")
-        memory = Memory.from_json(payload)
+        try:
+            memory = Memory.from_json(payload)
+        except RecordError as exc:
+            # Name the line: a bad record in the middle of a large export is otherwise a
+            # needle-in-a-haystack for whoever has to fix the file.
+            raise UsageError(f"line {number}: {exc}") from exc
         memory.origin = "imported"
         yield memory

@@ -15,6 +15,7 @@ kind of thing that bites silently.
 from __future__ import annotations
 
 import glob as globmod
+from pathlib import Path
 from typing import Any
 
 from ..models import Memory
@@ -43,10 +44,14 @@ def _lookup(memory: Memory, ctx: EvalContext) -> tuple[dict[str, list[str]], str
                 # glob.glob, not Path.glob: the pattern has already been resolved to an
                 # absolute string (that is what makes the containment check meaningful), and
                 # Path.glob needs a base directory plus a relative pattern.
-                hits = sorted(globmod.glob(str(base), recursive=True))  # noqa: PTH207
+                raw_hits = globmod.glob(str(base), recursive=True)  # noqa: PTH207
             except OSError as exc:
                 return {}, f"could not expand {pattern!r}: {exc}"
-            found[pattern] = hits
+            # CPython's glob returns `<dir>/` for a pattern ending in `/**` even when <dir>
+            # does not exist, so an unfiltered result would report a match for a path that is
+            # not there -- a false PASS, which is the one direction this tool must never fail
+            # in. Regression-tested in tests/test_predicates_files.py.
+            found[pattern] = sorted(hit for hit in raw_hits if Path(hit).exists())
         else:
             try:
                 found[pattern] = [str(base)] if base.exists() else []

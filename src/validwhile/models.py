@@ -279,10 +279,13 @@ def apply_transition(
 ) -> bool:
     """Move ``memory`` to ``target``, appending to its history. Returns True if it moved.
 
-    A no-op transition (target == current) still stamps ``last_checked_at``/``last_reason``
-    but does not append history, so a nightly ``check`` on a healthy store does not grow the
-    record forever. Illegal transitions raise rather than being silently coerced -- a state
-    machine that quietly accepts anything is not a state machine.
+    ``target == memory.state`` is a **re-stamp, not a transition**: it records
+    ``last_checked_at``/``last_reason`` and returns False without touching history, so a
+    nightly ``check`` on a healthy store does not grow every record forever. It is always
+    permitted, including from a terminal state, because staying put is not a state change.
+
+    Any actual move that the table forbids raises. A state machine that quietly accepts
+    anything is a dictionary with extra steps.
     """
     moment = to_iso(at or utcnow())
     memory.last_checked_at = moment
