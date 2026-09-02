@@ -24,3 +24,6 @@ coverage.xml
 .vscode/
 .DS_Store
 Thumbs.db
+
+# uv lockfile: this is a library, not an application - do not pin consumers
+uv.lock

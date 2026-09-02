@@ -1,6 +1,17 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/jimmyjames177414/validwhile/main/docs/banner.jpg" alt="jimmyjames177414" width="100%">
+
 # validwhile
 
 **A stored fact carries the condition that would make it false — as code you can re-run.**
+
+[![CI](https://github.com/jimmyjames177414/validwhile/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyjames177414/validwhile/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/validwhile.svg)](https://pypi.org/project/validwhile/)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/validwhile/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+</div>
 
 Your `CLAUDE.md` says *"authentication uses JWT bearer tokens."* Forty commits ago someone
 replaced JWTs with session cookies. Nobody edited the `CLAUDE.md`. It has been lying to your
@@ -30,6 +41,10 @@ python examples/stale_claude_md/demo.py
 Real output from that command. It builds a real git repo in a tmpdir, commits a fictional
 `CLAUDE.md`, then commits a change under `src/auth/` — and never touches the `CLAUDE.md`
 again. Commit shas, ids and dates differ on every run; nothing else does.
+
+<img src="https://raw.githubusercontent.com/jimmyjames177414/validwhile/main/docs/demo.png" alt="validwhile detecting a stale claim" width="100%">
+
+The same thing as text, so you can copy it, grep it, and read it with a screen reader:
 
 ```
 ==============================================================================
@@ -288,3 +303,18 @@ realness of the check is the entire point. See [CONTRIBUTING.md](CONTRIBUTING.md
 ## Licence
 
 [Apache-2.0](LICENSE).
+
+---
+
+<div align="center">
+<img src="https://raw.githubusercontent.com/jimmyjames177414/validwhile/main/docs/avatar.png" width="80" alt="James Miller">
+
+**James Miller** · [@jimmyjames177414](https://github.com/jimmyjames177414)
+
+<sub>One of five projects measuring what context actually does to AI systems:<br>
+<a href="https://github.com/jimmyjames177414/stopless">stopless</a> ·
+<a href="https://github.com/jimmyjames177414/stopbench">stopbench</a> ·
+<a href="https://github.com/jimmyjames177414/mincontext">mincontext</a> ·
+<a href="https://github.com/jimmyjames177414/validwhile">validwhile</a> ·
+<a href="https://github.com/jimmyjames177414/errorbars">errorbars</a></sub>
+</div>
