@@ -71,6 +71,13 @@ class Store:
         """Create ``<root>/.validwhile/store.db``. Idempotent."""
         directory = store_dir(root)
         directory.mkdir(parents=True, exist_ok=True)
+        # SQLite's WAL sidecars are transient and must never be committed; without this a
+        # `check` inside a repo that tracks the store leaves two mystery files in `git status`.
+        (directory / ".gitignore").write_text(
+            "# Transient SQLite sidecars. The store itself is yours to commit or ignore.\n"
+            "store.db-wal\nstore.db-shm\n",
+            encoding="utf-8",
+        )
         connection = _connect(directory / DB_FILENAME)
         with closing(connection.cursor()):
             connection.executescript(_SCHEMA)

@@ -227,7 +227,8 @@ def cmd_check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
             return EXIT_OK
         index = {memory.id: memory for memory in memories}
         run = check(memories, _context(args, root, lookup=index.get), workers=args.workers)
-        store.put_many(run.changed())
+        if not args.no_write:
+            store.put_many(run.changed())
 
     code = _exit_code(run, strict=args.strict)
     if args.json:
@@ -546,6 +547,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--strict", action="store_true", help="also exit 1 when a claim is suspect"
     )
     check_cmd.add_argument("--verbose", action="store_true", help="list healthy records too")
+    check_cmd.add_argument(
+        "--no-write",
+        action="store_true",
+        help="report without recording the new states (use this in a pre-commit hook)",
+    )
     check_cmd.add_argument(
         "--dry-run",
         action="store_true",

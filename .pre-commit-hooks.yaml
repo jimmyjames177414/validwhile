@@ -13,11 +13,16 @@
 # `--offline` is the default too. A pre-commit hook must not be able to hang on a slow server,
 # and URL predicates report `suspect` rather than blocking you. Use the `validwhile-online`
 # hook, or a CI job, when you do want the network checked.
+#
+# `--no-write` matters more than it looks. Without it, `check` records the new states, which
+# modifies `.validwhile/store.db` -- and pre-commit fails any hook that touches a tracked file,
+# even one that passed. A gate reports; it does not mutate. Recording state is what a plain
+# `validwhile check` (or a CI job) is for.
 
 - id: validwhile
   name: validwhile (are the recorded claims still true?)
   description: Fails the commit when a stored claim's evidence has changed.
-  entry: validwhile check --include-uncommitted --offline
+  entry: validwhile check --include-uncommitted --offline --no-write
   language: python
   pass_filenames: false
   always_run: true
@@ -25,7 +30,7 @@
 - id: validwhile-online
   name: validwhile (including URL checks)
   description: Same as `validwhile`, but also re-validates URL predicates over the network.
-  entry: validwhile check --include-uncommitted
+  entry: validwhile check --include-uncommitted --no-write
   language: python
   pass_filenames: false
   always_run: true
@@ -33,7 +38,7 @@
 - id: validwhile-strict
   name: "validwhile (strict: suspect fails too)"
   description: Fails the commit on `suspect` as well as `stale`. Offline, so nothing hangs.
-  entry: validwhile check --include-uncommitted --offline --strict
+  entry: validwhile check --include-uncommitted --offline --strict --no-write
   language: python
   pass_filenames: false
   always_run: true
