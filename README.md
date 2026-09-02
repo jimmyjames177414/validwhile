@@ -9,7 +9,7 @@
 [![CI](https://github.com/jimmyjames177414/validwhile/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmyjames177414/validwhile/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/validwhile.svg)](https://pypi.org/project/validwhile/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/validwhile/)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/jimmyjames177414/validwhile/blob/main/LICENSE)
 
 </div>
 
@@ -311,10 +311,8 @@ realness of the check is the entire point. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 **James Miller** · [@jimmyjames177414](https://github.com/jimmyjames177414)
 
-<sub>One of five projects measuring what context actually does to AI systems:<br>
-<a href="https://github.com/jimmyjames177414/stopless">stopless</a> ·
-<a href="https://github.com/jimmyjames177414/stopbench">stopbench</a> ·
-<a href="https://github.com/jimmyjames177414/mincontext">mincontext</a> ·
-<a href="https://github.com/jimmyjames177414/validwhile">validwhile</a> ·
-<a href="https://github.com/jimmyjames177414/errorbars">errorbars</a></sub>
+<sub>One of nine open-source tools for measuring what context and tools
+actually do to AI systems:<br>
+<a href="https://github.com/jimmyjames177414/stopless">stopless</a> · <a href="https://github.com/jimmyjames177414/stopbench">stopbench</a> · <a href="https://github.com/jimmyjames177414/mincontext">mincontext</a> · <a href="https://github.com/jimmyjames177414/validwhile"><b>validwhile</b></a> · <a href="https://github.com/jimmyjames177414/errorbars">errorbars</a><br>
+<a href="https://github.com/jimmyjames177414/assumptionledger">assumptionledger</a> · <a href="https://github.com/jimmyjames177414/toolsweep">toolsweep</a> · <a href="https://github.com/jimmyjames177414/knowwhen">knowwhen</a> · <a href="https://github.com/jimmyjames177414/inconclusive">inconclusive</a></sub>
 </div>
