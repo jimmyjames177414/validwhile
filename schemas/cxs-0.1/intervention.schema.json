@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmyjames177414/validwhile/schemas/cxs-0.1/intervention.schema.json",
+  "title": "CXS v0.1 Intervention",
+  "description": "Vendored from the Context Experiment Interchange Spec v0.1. A named, reproducible transformation of a model's context. validwhile emits these from `validwhile export --format cxs` so another tool can measure whether withholding stale memories changes anything. Interop in this family is by file format only -- no project imports another.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "kind", "selector", "description", "deterministic"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "kind": {
+      "enum": ["remove", "replace", "reorder", "noop"],
+      "description": "`noop` is the mandatory control arm: an effect size without a control is not reportable."
+    },
+    "selector": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    },
+    "description": { "type": "string" },
+    "deterministic": { "type": "boolean" },
+    "implementation": { "type": "string" }
+  }
+}

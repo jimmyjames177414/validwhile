@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmyjames177414/validwhile/schemas/check-report.schema.json",
+  "title": "validwhile check report",
+  "description": "The document written by `validwhile check --json`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tool",
+    "counts",
+    "total",
+    "needs_attention",
+    "exit_code",
+    "results"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "validwhile" },
+        "version": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "root": { "type": "string" },
+    "started_at": { "type": "string" },
+    "finished_at": { "type": "string" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 },
+      "required": ["proposed", "verified", "valid", "suspect", "stale", "invalidated", "superseded"]
+    },
+    "total": { "type": "integer", "minimum": 0 },
+    "needs_attention": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "stale + suspect. The number a human should act on."
+    },
+    "exit_code": {
+      "type": "integer",
+      "enum": [0, 1],
+      "description": "1 when anything is stale, or when --strict and anything is suspect."
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "claim", "state", "previous_state", "verdict", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "claim": { "type": "string" },
+          "source": { "type": "object" },
+          "origin": { "enum": ["local", "imported"] },
+          "valid_while": { "type": "object" },
+          "previous_state": { "type": "string" },
+          "state": { "type": "string" },
+          "moved": { "type": "boolean" },
+          "verdict": {
+            "enum": ["pass", "fail", "unknown"],
+            "description": "unknown means the predicate could not be evaluated. It never yields state `valid`."
+          },
+          "reason": { "type": "string" },
+          "detail": { "type": "object" }
+        }
+      }
+    }
+  }
+}

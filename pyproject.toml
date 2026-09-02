@@ -1,0 +1,111 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "validwhile"
+version = "0.1.0"
+description = "A stored fact carries the condition that would make it false, as code you can re-run."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "validwhile contributors" }]
+keywords = [
+  "agent-memory",
+  "staleness",
+  "invalidation",
+  "truth-maintenance",
+  "claude-md",
+  "agents-md",
+  "pre-commit",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Typing :: Typed",
+]
+dependencies = ["tomli>=2.0.1; python_version < '3.11'"]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6.0",
+  "mypy>=1.11",
+  "jsonschema>=4.21",
+  "types-jsonschema>=4.21",
+]
+
+[project.scripts]
+validwhile = "validwhile.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jimmyjames177414/validwhile"
+Source = "https://github.com/jimmyjames177414/validwhile"
+Issues = "https://github.com/jimmyjames177414/validwhile/issues"
+Changelog = "https://github.com/jimmyjames177414/validwhile/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/validwhile"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/schemas", "/docs", "/examples", "/README.md", "/LICENSE"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",   # pycodestyle errors
+  "W",   # pycodestyle warnings
+  "F",   # pyflakes
+  "I",   # isort
+  "B",   # flake8-bugbear
+  "UP",  # pyupgrade
+  "C4",  # comprehensions
+  "SIM", # simplify
+  "RUF", # ruff-specific
+  "S",   # bandit
+  "PTH", # use pathlib
+  "T20", # no print (allowed in cli/report/examples via per-file ignores)
+]
+ignore = [
+  "S101", # assert is fine in tests; see per-file ignores
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S603", "S607", "T20", "S108"]
+"examples/*" = ["T20", "S603", "S607"]
+"src/validwhile/cli.py" = ["T20"]
+"src/validwhile/report.py" = ["T20"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["validwhile"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+disallow_any_unimported = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = "tomli"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "live: requires network or a model provider; deselected by default with -m 'not live'",
+]

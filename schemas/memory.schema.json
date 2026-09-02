@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmyjames177414/validwhile/schemas/memory.schema.json",
+  "title": "validwhile memory record",
+  "description": "A stored claim, its evidence, and the condition under which it stays believable. This is the shape written by `validwhile export` (one per line, JSONL) and read by `validwhile import`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "claim",
+    "state",
+    "valid_while"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1",
+      "description": "Mandatory so a reader can reject a record it does not understand rather than guess at it."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "ULID: sortable by creation time."
+    },
+    "claim": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The assertion being tracked, in plain language."
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Human-facing list of what the claim rests on. The machine-checked version is valid_while."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["human", "agent", "scan"] },
+        "ref": { "type": "string" }
+      },
+      "required": ["kind"]
+    },
+    "observed_at": { "type": "string", "description": "RFC 3339 instant the claim was first recorded." },
+    "verified_at": { "type": ["string", "null"], "description": "RFC 3339 instant of the last passing check." },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "AUTHOR-ASSERTED. validwhile never computes, adjusts, or infers this value. A computed-looking confidence score would be a fake metric."
+    },
+    "state": {
+      "enum": ["proposed", "verified", "valid", "suspect", "stale", "invalidated", "superseded"]
+    },
+    "origin": {
+      "enum": ["local", "imported"],
+      "description": "Records that arrived via `import` are treated as untrusted input: command predicates need a second opt-in, and file predicates are confined to the project root."
+    },
+    "valid_while": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Predicate type, e.g. git_paths_unchanged. Unknown types evaluate to UNKNOWN rather than failing the run."
+        }
+      },
+      "description": "The condition that would make the claim false, as data. Parameters are flat alongside `type` and vary by predicate; see docs/predicates.md."
+    },
+    "last_checked_at": { "type": ["string", "null"] },
+    "last_reason": { "type": ["string", "null"] },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "from", "to"],
+        "properties": {
+          "at": { "type": "string" },
+          "from": { "$ref": "#/properties/state" },
+          "to": { "$ref": "#/properties/state" },
+          "reason": { "type": "string" }
+        }
+      },
+      "description": "Append-only. Never rewritten, so the audit trail survives re-checks."
+    }
+  }
+}
