@@ -512,6 +512,49 @@ def test_dry_run_writes_nothing(project: Path, capsys: pytest.CaptureFixture[str
     assert memory.state is State.VERIFIED
 
 
+def test_no_write_reports_without_recording(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What the pre-commit hook relies on.
+
+    Without this, `check` writes .validwhile/store.db, pre-commit sees a modified tracked
+    file and fails the hook even when the check itself passed. A gate reports; it does not
+    mutate. Regression-tested because it was found by running the real hook, not by reading
+    the code.
+    """
+    memory_id = add_claim(project, capsys)
+    write(project, "src/auth/middleware.ts", "v2\n")
+    commit_all(project, "rework auth")
+
+    code, out, _ = run(["check", "--no-write", "--root", str(project)], capsys)
+    assert code == 1, "the report must still be right, and the exit code must still gate"
+    assert "STALE" in out
+
+    with Store.open(project) as store:
+        memory = store.get(memory_id)
+    assert memory is not None
+    assert memory.state is State.VERIFIED, "--no-write must not record the new state"
+    assert not any(entry.to_state is State.STALE for entry in memory.history)
+    assert "changed after this was verified" not in (memory.last_reason or "")
+
+    # And a plain check does record it, so the flag is doing the work, not the absence of it.
+    assert cli.main(["check", "--root", str(project)]) == 1
+    with Store.open(project) as store:
+        memory = store.get(memory_id)
+    assert memory is not None
+    assert memory.state is State.STALE
+
+
+def test_init_ignores_the_sqlite_sidecars(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WAL sidecars are transient and would otherwise clutter `git status` forever."""
+    assert cli.main(["init", "--root", str(tmp_path)]) == 0
+    ignored = (tmp_path / ".validwhile" / ".gitignore").read_text(encoding="utf-8")
+    assert "store.db-wal" in ignored
+    assert "store.db-shm" in ignored
+
+
 def test_check_persists_the_new_state(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     memory_id = add_claim(project, capsys)
     write(project, "src/auth/middleware.ts", "v2\n")

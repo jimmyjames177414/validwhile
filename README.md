@@ -123,8 +123,9 @@ repos:
 ```
 
 Exiting non-zero is how this actually gets adopted. The shipped hook uses
-`--include-uncommitted` (at pre-commit time your change is in the index, not in `HEAD`) and
-`--offline` (a hook must not be able to hang on someone else's server).
+`--include-uncommitted` (at pre-commit time your change is in the index, not in `HEAD`),
+`--offline` (a hook must not be able to hang on someone else's server) and `--no-write`
+(a gate reports; it does not mutate).
 
 ## The predicates
 
@@ -270,7 +271,7 @@ admitted gap:
 git clone https://github.com/jimmyjames177414/validwhile && cd validwhile
 uv venv && uv pip install -e ".[dev]"
 
-uv run pytest -m "not live"    # 355 tests
+uv run pytest -m "not live"    # 357 tests
 uv run ruff check .
 uv run mypy --strict src/
 ```

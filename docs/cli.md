@@ -71,11 +71,16 @@ validwhile check --strict             # suspect fails the build too
 validwhile check --verbose            # list healthy records instead of counting them
 validwhile check --include-uncommitted  # compare against the working tree
 validwhile check --offline            # never touch the network
+validwhile check --no-write           # report only; do not record the new states
 validwhile check --dry-run            # say what would be touched; evaluate nothing
 ```
 
 `check` writes back: a record that went stale is stored stale, with the transition appended to
-its history. `--dry-run` writes nothing.
+its history. `--dry-run` and `--no-write` write nothing.
+
+**Use `--no-write` in a pre-commit hook.** Recording state modifies `.validwhile/store.db`,
+and pre-commit fails any hook that touched a tracked file — even one whose check passed. A
+gate reports; it does not mutate. The shipped hooks all pass it.
 
 `--dry-run` is the safe first move on a store you did not write. It lists every URL that would
 be fetched and every command that is present, tagged with its origin, and runs none of them.
@@ -171,7 +176,23 @@ repos:
       - id: validwhile
 ```
 
-The shipped hook runs `check --include-uncommitted --offline`. `--include-uncommitted` because
-at pre-commit time the change is in the index, not in `HEAD`; `--offline` because a hook must
-not be able to hang on someone else's slow server. `validwhile-online` and `validwhile-strict`
-are also available.
+The shipped hook runs `check --include-uncommitted --offline --no-write`:
+
+* `--include-uncommitted` because at pre-commit time the change is in the index, not `HEAD`;
+* `--offline` because a hook must not be able to hang on someone else's slow server;
+* `--no-write` because a hook that modifies a tracked file is failed by pre-commit even when
+  the check itself passed.
+
+`validwhile-online` and `validwhile-strict` are also available.
+
+## Committing the store
+
+`.validwhile/store.db` is a SQLite file. `init` writes a `.validwhile/.gitignore` for the
+transient WAL sidecars, and leaves the decision about the database itself to you:
+
+* **Commit it** and the claims travel with the branch, which is the point — at the cost of a
+  binary blob in your history that nobody can review in a diff.
+* **Gitignore it and commit `validwhile export -o memories.jsonl` instead.** One JSON record
+  per line, reviewable, mergeable, and `validwhile import` reads it straight back. Note that
+  import marks every record `imported`, which is deliberate — see [SECURITY.md](../SECURITY.md)
+  — so this is best for a store you rebuild rather than one you round-trip constantly.

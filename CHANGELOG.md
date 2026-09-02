@@ -51,6 +51,10 @@ Two bugs found by the test suite while writing it, both before release:
   exist, which made `file_exists` report a match for a missing path — a false PASS, the one
   direction this tool must never fail in. Results are now filtered to paths that really
   exist.
+- The shipped pre-commit hook failed on a *clean* tree, because `check` recorded the new
+  states, which modified `.validwhile/store.db`, and pre-commit fails any hook that touched a
+  tracked file. Found by running the real hook rather than by reading the code. `check
+  --no-write` now exists and every shipped hook uses it.
 - `apply_transition` to a record's current state was an unspecified no-op. It is now
   documented and tested as a re-stamp rather than a transition, so a nightly check on a
   healthy store does not grow every record's history forever.
