@@ -24,8 +24,8 @@ Seven states, one safety rule. The rule is the part worth reading.
               │ be evaluated │  │ changed      │
               └──────────────┘  └──────────────┘
 
-  invalidated  — retired by a human. terminal, never re-checked.
-  superseded   — replaced by another memory. terminal.
+  invalidated  : retired by a human. terminal, never re-checked.
+  superseded   : replaced by another memory. terminal.
 ```
 
 ## The safety rule
@@ -33,9 +33,9 @@ Seven states, one safety rule. The rule is the part worth reading.
 A predicate that cannot be evaluated returns `UNKNOWN`, and **`UNKNOWN` never improves a
 record's standing**:
 
-* it never produces `valid` — treating an unreachable check as "still true" is the failure
+* it never produces `valid`: treating an unreachable check as "still true" is the failure
   mode that would make this tool actively harmful;
-* it never manufactures `stale` either — "I could not look" is not evidence that the world
+* it never manufactures `stale` either, because "I could not look" is not evidence that the world
   changed, and false alarms are how a check acquires a `|| true`;
 * on a record that is already `stale`, it leaves it `stale`. Downgrading a confirmed problem
   to a suspicion because the network blipped would be a silent regression, so
@@ -53,14 +53,14 @@ record's standing**:
 | `valid` | `valid` | `stale` | `suspect` | `verified` |
 | `suspect` | `valid` | `stale` | `suspect` | `verified` |
 | `stale` | **`stale`** | `stale` | **`stale`** | `verified` |
-| `invalidated` | — | — | — | — |
-| `superseded` | — | — | — | — |
+| `invalidated` | - | - | - | - |
+| `superseded` | - | - | - | - |
 
 ## Why `stale` does not clear itself
 
 A passing check on a stale record leaves it stale. `stale` means *a human should re-read this
-claim before an agent is told it again*, and a predicate that happens to pass on a later run —
-a reverted file, a restored `ETag` — has not re-read anything.
+claim before an agent is told it again*, and a predicate that happens to pass on a later run
+(a reverted file, a restored `ETag`) has not re-read anything.
 
 `validwhile revalidate <id>` is the way out. It re-anchors the contract against the world as
 it is now and then re-checks, which is a deliberate act by someone who has looked at the
@@ -68,7 +68,7 @@ claim. If the re-anchor itself fails, the record is not cleared: it stays stale.
 
 ## Why `verified` and `valid` are separate
 
-`verified` means *the contract was just pinned to the current state of the world* — `add`,
+`verified` means *the contract was just pinned to the current state of the world*: `add`,
 `revalidate`, or a first successful check. `valid` means *a later check confirmed it still
 holds*.
 

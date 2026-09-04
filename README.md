@@ -18,7 +18,7 @@ your coding agent ever since, confidently, in every prompt.
 
 validwhile stores that sentence next to a machine-checkable condition, *valid while
 `src/auth/**` is unchanged since `a0eae80`*, and re-evaluates it on demand, offline, in about
-the time a `git diff` takes. **No contradicting fact has to arrive and no model is asked.**
+the time a `git diff` takes. No contradicting fact has to arrive and no model is asked.
 When the condition breaks the claim is marked stale and `validwhile check` exits 1.
 
 ```bash
@@ -83,7 +83,7 @@ $ echo $?
 Nobody told the tool anything. No contradicting fact arrived, no episode was narrated, no
 model was asked whether the sentence was still true. The world changed and the check noticed.
 
-> **This is not a vector store and it is not a Mem0 replacement.** It stores no embeddings,
+> This is not a vector store and it is not a Mem0 replacement. It stores no embeddings,
 > does no retrieval, and calls no model. It sits *beside* whatever memory you already have and
 > answers one question: is this particular fact still safe to put in a prompt?
 
@@ -139,8 +139,8 @@ stateDiagram-v2
 
 The two edges worth staring at are `stale --> stale: PASS` and `valid --> suspect: UNKNOWN`.
 A predicate that happens to pass again on a stale record has not re-read the claim, so only a
-deliberate `validwhile revalidate` clears it; and an unreachable check downgrades a record
-rather than confirming it. `invalidated` and `superseded` are terminal and never re-checked.
+deliberate `validwhile revalidate` clears it. An unreachable check downgrades a record rather
+than confirming it. `invalidated` and `superseded` are terminal and never re-checked.
 The full verdict-to-state table is in [docs/states.md](docs/states.md).
 
 That rule is the difference between a useful tool and a dangerous one, so it is enforced by
@@ -204,7 +204,7 @@ are the other two hook ids.
 
 ## Prior art, and what is actually new here
 
-**The contribution is synthesis and packaging, not a new concept.** Every mechanism below has
+The contribution is synthesis and packaging, not a new concept. Every mechanism below has
 mature ancestors, and pretending otherwise would be the fastest way to make this repository
 not worth reading.
 
@@ -232,14 +232,14 @@ So what is left? Three qualifiers deep, and no deeper:
    plan execution. Deciding *what a model is allowed to be told it knows* is a less-occupied
    position.
 
-Plus one packaging point: **the predicate is a declared, portable, serialisable artifact.** In
+Plus one packaging point: the predicate is a declared, portable, serialisable artifact. In
 a TMS the justification is an internal graph; in Bazel it is implicit in the action graph. Here
 it is a JSON object that travels with the fact and can be re-executed later by a different
 process.
 
 The full assessment, including the claims this project is forbidden from making, is in
-[NOVELTY.md](NOVELTY.md). It was written before any code was, and it is why the project is not
-called TruthLease: that name was taken by a [serious adjacent
+[NOVELTY.md](NOVELTY.md). It was written before any code was. It is also why the project is
+not called TruthLease: that name was taken by a [serious adjacent
 project](https://github.com/aantenore/truthlease), and "lease" was the wrong metaphor anyway,
 because a lease is *defined* by time-bounded expiry, which is precisely what this design
 rejects.
@@ -250,7 +250,7 @@ Read this section. It is the one that will save you time.
 
 - **"Evidence changed" is not "the claim is false."** `src/auth/**` changing might mean JWTs
   were removed, or it might mean somebody fixed a typo in a comment. validwhile detects
-  **suspicion**, not falsity. Never blur this; the tool would become either noise or a liar.
+  suspicion, not falsity. Never blur this; the tool would become either noise or a liar.
 - **Binding is semi-automatic and easy to get wrong.** `scan-rules` proposes, a human confirms.
   A claim bound to the wrong paths produces confident silence, a check that passes forever
   while the thing it was meant to watch drifts. That is worse than no claim.
@@ -274,7 +274,7 @@ Read this section. It is the one that will save you time.
   experiment; see [docs/cxs-interop.md](docs/cxs-interop.md).
 - **No batching, so it does not scale to thousands of claims.** Each git predicate spawns its
   own `git` subprocesses, roughly five per record, so a store with hundreds of records takes
-  seconds rather than milliseconds, and `--workers` barely helps because process spawning
+  seconds rather than milliseconds. `--workers` barely helps, because process spawning
   dominates rather than I/O. Measure your own with `time validwhile check`. One shared diff per
   commit range would fix this and has not been written.
 - **Alpha.** The record format and CLI may change before 1.0.

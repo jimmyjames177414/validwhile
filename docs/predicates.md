@@ -80,7 +80,7 @@ Notices an edit that was never committed, and needs no repository. Prior art eve
 Bazel action-cache keys, Nix, Rails cache digests, and EvidenceSpine, which already does
 exactly this over grounded excerpts.
 
-**FAIL** when the digest differs *or the file is gone* — a deletion is a definite change.
+**FAIL** when the digest differs *or the file is gone*: a deletion is a definite change.
 **UNKNOWN** when the file exists but cannot be read, or when the path is a directory.
 
 ## file_exists / file_absent
@@ -99,7 +99,7 @@ day somebody restores it.
 **Note on globs.** These two use Python's `glob` (which touches the filesystem), not the
 matcher above (which filters strings from a diff). The results are filtered to paths that
 really exist, because CPython's `glob` returns `<dir>/` for the pattern `<dir>/**` even when
-`<dir>` does not exist — unfiltered, that would report a match for a missing path, which is a
+`<dir>` does not exist. Unfiltered, that would report a match for a missing path, which is a
 false PASS.
 
 ## url_etag / url_last_modified
@@ -175,7 +175,7 @@ The escape hatch, and the dangerous one. **Read [SECURITY.md](../SECURITY.md) be
 it.** Off by default; imported records need a second, separate opt-in; never run through a
 shell.
 
-**UNKNOWN** when disabled by policy, when the binary is missing, or when it times out — none
+**UNKNOWN** when disabled by policy, when the binary is missing, or when it times out. None
 of those tell you anything about the claim.
 
 ---

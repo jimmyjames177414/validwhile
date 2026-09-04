@@ -26,7 +26,7 @@ First release. Alpha: the record format and CLI may change before 1.0.
 - **`.pre-commit-hooks.yaml`** with three hooks: `validwhile` (offline, sees the staged
   change), `validwhile-online`, and `validwhile-strict`.
 - **SQLite store** at `.validwhile/store.db` with JSONL export and import.
-- **`scan-rules`** — deterministic claim extraction from `CLAUDE.md` / `AGENTS.md`. Proposes;
+- **`scan-rules`**: deterministic claim extraction from `CLAUDE.md` / `AGENTS.md`. Proposes;
   a human confirms.
 - **CXS v0.1 interop.** `export --format cxs` emits Interventions, including the mandatory
   `noop` control arm.
@@ -48,7 +48,7 @@ First release. Alpha: the record format and CLI may change before 1.0.
 Two bugs found by the test suite while writing it, both before release:
 
 - CPython's `glob` returns `<dir>/` for the pattern `<dir>/**` even when `<dir>` does not
-  exist, which made `file_exists` report a match for a missing path — a false PASS, the one
+  exist, which made `file_exists` report a match for a missing path, a false PASS, the one
   direction this tool must never fail in. Results are now filtered to paths that really
   exist.
 - The shipped pre-commit hook failed on a *clean* tree, because `check` recorded the new

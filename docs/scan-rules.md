@@ -15,7 +15,7 @@ sentence *mentions* `src/auth/**`, and it cannot tell whether the sentence is *a
 `src/auth/**`.
 
 A claim bound to the wrong evidence is worse than no claim at all, because it produces
-confident silence — a check that passes forever while the thing it was supposed to watch
+confident silence: a check that passes forever while the thing it was supposed to watch
 drifts. Read the proposals before `--apply`, and expect to edit some.
 
 ## The heuristic, in full
@@ -27,7 +27,7 @@ drifts. Read the proposals before `--apply`, and expect to edit some.
 4. A sentence is a candidate only if it names at least one **path-like token** or a URL.
 5. Path-like means a backticked span containing `/` or `*`, a backticked span ending in a
    known source extension, or a bare word ending in one of those extensions.
-6. Markdown decoration — backticks, emphasis, link syntax — is stripped from the stored claim,
+6. Markdown decoration (backticks, emphasis, link syntax) is stripped from the stored claim,
    so what you end up reading is a plain sentence.
 7. Fragments shorter than 12 characters are dropped.
 
@@ -77,5 +77,5 @@ Session cookies are **not** used anywhere.
 - Notes are stored in `var/larkspur.db`.
 ```
 
-`scan-rules` proposes the first and third sentences and silently ignores the second — which is
+`scan-rules` proposes the first and third sentences and silently ignores the second, which is
 arguably the most important one on the page. That is the shape of the trade-off.

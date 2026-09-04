@@ -52,7 +52,7 @@ fake metric, and this project is not going to ship one. If you do not have a con
 in mind, leave it out.
 
 **`origin`** is `local` for records you created and `imported` for anything that came through
-`validwhile import` — set on the way in, overriding whatever the file said. It gates command
+`validwhile import`, set on the way in, overriding whatever the file said. It gates command
 execution and confines file access. See [SECURITY.md](../SECURITY.md).
 
 **`id`** is a ULID: a 48-bit millisecond timestamp plus 80 random bits, Crockford base32.
@@ -70,7 +70,7 @@ rather than guess at its shape; `Memory.from_json` does exactly that.
 
 `.validwhile/store.db`, a SQLite file next to the code the claims are about, so the store
 travels with the branch. The full record is one JSON column with a few values denormalised
-into columns for querying — the JSON is the source of truth, and `validwhile export` is a
+into columns for querying. The JSON is the source of truth, and `validwhile export` is a
 straight dump of it, so nothing exists only inside the database.
 
 No service, no daemon, no container, no Postgres. Local-first, because a staleness check that

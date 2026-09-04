@@ -36,7 +36,7 @@ CI runs all of that on Python 3.10–3.13 on Linux, plus one macOS and one Windo
 **A predicate that cannot be evaluated returns `UNKNOWN`.** Never `PASS`. Never `FAIL`.
 
 If git is missing, the network is down, the file is unreadable, the lockfile is half-written,
-or policy says no — the answer is "I could not look", and the record becomes `suspect`.
+or policy says no, the answer is "I could not look", and the record becomes `suspect`.
 
 A change that lets an unevaluable check report `valid` makes this tool actively dangerous, and
 will not be merged however elegant it is. `tests/test_predicate_unknown.py` guards it; break
@@ -55,7 +55,7 @@ The most useful contribution, and deliberately mechanical:
    each. Write that list down in the docstring.
 4. Implement `anchor` if the contract can be re-pinned to the current world.
 5. `register(YourPredicate())` and import the module in `predicates/__init__.py`.
-6. Tests — including at least one UNKNOWN case, and a real fixture rather than a mock.
+6. Tests, including at least one UNKNOWN case, and a real fixture rather than a mock.
 7. A row in `docs/predicates.md`.
 
 `tests/test_predicate_unknown.py` has a parametrised test that picks up every registered
@@ -70,7 +70,7 @@ The entire value of this project is that the check is real, so the tests are too
   tmpdir with the real `git` CLI and makes real commits. A mocked `git diff` would prove our
   string handling is self-consistent and prove nothing about whether the tool notices your
   auth module changed.
-* **HTTP is a real local server**, not a stubbed client — a loopback `http.server` on an
+* **HTTP is a real local server**, not a stubbed client: a loopback `http.server` on an
   ephemeral port. Still offline; still no external dependency.
 * **Security tests assert on a canary file.** The command under test writes a file, and the
   test asserts the file is absent. That proves nothing ran, rather than inspecting a message
@@ -80,7 +80,7 @@ If you add a test that mocks the thing under test, expect to be asked why.
 
 ## Good first issues
 
-* **Add a lockfile format** to `dependency_version` — Cargo, Gemfile.lock, go.sum, pnpm,
+* **Add a lockfile format** to `dependency_version`: Cargo, Gemfile.lock, go.sum, pnpm,
   Pipfile.lock. Small, self-contained, real fixture plus a malformed case.
 * **Improve `scan-rules`** for one markdown pattern it currently misses. `docs/scan-rules.md`
   lists the known gaps honestly; pick one.
@@ -92,7 +92,7 @@ These are in the README's "Not built yet" list because they are real gaps, not o
 
 * Mem0 / Zep / Letta adapters, so memories already in those stores can carry contracts.
 * An MCP server, so an agent can ask "is this still valid?" before injecting a memory.
-* Cascade invalidation — a dependency graph, so retiring B flags the A that rested on it.
+* Cascade invalidation: a dependency graph, so retiring B flags the A that rested on it.
 * Function-level evidence binding, so a claim about one function does not bind to a whole
   file.
 

@@ -9,8 +9,8 @@ validwhile export --format cxs -o interventions.json
 
 ## What is and is not claimed
 
-validwhile makes **no model calls**, so most of CXS — `Trial`, `Outcome`, `ModelDescriptor`,
-`RunManifest` — simply does not apply to it. Those objects describe executions of a model, and
+validwhile makes **no model calls**, so most of CXS (`Trial`, `Outcome`, `ModelDescriptor`,
+`RunManifest`) simply does not apply to it. Those objects describe executions of a model, and
 there are none here. Claiming conformance to objects we never produce would be an unearned
 badge.
 
@@ -64,7 +64,7 @@ It cannot: answering it needs a model, a task set, repeats, a control arm and a 
 interval, none of which live here. What validwhile can do is produce the intervention list
 deterministically and for free, which is the tedious half.
 
-If you run that experiment, the statistical rules in the CXS spec apply — paired by item,
+If you run that experiment, the statistical rules in the CXS spec apply: paired by item,
 bootstrap CI over items, state N, report the minimum detectable effect so a null result is
 distinguishable from an underpowered one. Methodology reference, cited rather than claimed:
 Miller, *Adding Error Bars to Evals* ([arXiv:2411.00640](https://arxiv.org/abs/2411.00640)).

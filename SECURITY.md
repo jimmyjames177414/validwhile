@@ -10,7 +10,7 @@ So it is off, twice over:
 
 | Situation | Runs? |
 |---|---|
-| Command predicate you wrote, no flags | **No** — reported `suspect` |
+| Command predicate you wrote, no flags | **No**, reported `suspect` |
 | Command predicate you wrote, `--allow-commands` | Yes |
 | Command predicate from `validwhile import`, no flags | **No** |
 | Command predicate from `validwhile import`, `--allow-commands` only | **No** |

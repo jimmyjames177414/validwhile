@@ -12,7 +12,7 @@ things `--help` cannot say.
 | `2` | The command itself was wrong: no store, bad arguments, unreadable file. |
 
 A `suspect` record does **not** fail the build by default. A flaky network should not turn
-your pipeline red — but you should be able to choose that, so `--strict` exists.
+your pipeline red, but you should be able to choose that, so `--strict` exists.
 
 The contract is verified end to end by `scripts/verify-exit-codes.sh`, which CI runs on Linux
 and macOS. Run it yourself:
@@ -79,7 +79,7 @@ validwhile check --dry-run            # say what would be touched; evaluate noth
 its history. `--dry-run` and `--no-write` write nothing.
 
 **Use `--no-write` in a pre-commit hook.** Recording state modifies `.validwhile/store.db`,
-and pre-commit fails any hook that touched a tracked file — even one whose check passed. A
+and pre-commit fails any hook that touched a tracked file, even one whose check passed. A
 gate reports; it does not mutate. The shipped hooks all pass it.
 
 `--dry-run` is the safe first move on a store you did not write. It lists every URL that would
@@ -115,7 +115,7 @@ validwhile scan-rules CLAUDE.md --apply    # store the proposals
 ```
 
 Deterministic extraction, no model. It **proposes**; you confirm. Read
-[scan-rules.md](scan-rules.md) for exactly what the heuristic does and — more usefully — what
+[scan-rules.md](scan-rules.md) for exactly what the heuristic does and, more usefully, what
 it misses.
 
 ### `export` / `import`
@@ -190,9 +190,9 @@ The shipped hook runs `check --include-uncommitted --offline --no-write`:
 `.validwhile/store.db` is a SQLite file. `init` writes a `.validwhile/.gitignore` for the
 transient WAL sidecars, and leaves the decision about the database itself to you:
 
-* **Commit it** and the claims travel with the branch, which is the point — at the cost of a
+* **Commit it** and the claims travel with the branch, which is the point, at the cost of a
   binary blob in your history that nobody can review in a diff.
 * **Gitignore it and commit `validwhile export -o memories.jsonl` instead.** One JSON record
   per line, reviewable, mergeable, and `validwhile import` reads it straight back. Note that
-  import marks every record `imported`, which is deliberate — see [SECURITY.md](../SECURITY.md)
-  — so this is best for a store you rebuild rather than one you round-trip constantly.
+  import marks every record `imported`, which is deliberate (see [SECURITY.md](../SECURITY.md)),
+  so this is best for a store you rebuild rather than one you round-trip constantly.
