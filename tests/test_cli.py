@@ -624,3 +624,18 @@ def test_a_lone_record_keeps_its_short_id(
     commit_all(project, "rework auth")
     _, out, _ = run(["check", "--root", str(project)], capsys)
     assert f"validwhile revalidate {full[:8]}   #" in out
+
+
+def test_a_stale_record_whose_evidence_came_back_explains_itself(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """STALE with "unchanged since ..." as the reason reads like a mistake."""
+    add_claim(project, capsys)
+    for text in ("v2\n", "v1\n"):
+        write(project, "src/auth/middleware.ts", text)
+        commit_all(project, f"auth is {text}")
+        code, out, _ = run(["check", "--root", str(project)], capsys)
+        assert code == 1
+    (why,) = [line for line in out.splitlines() if line.strip().startswith("why")]
+    assert "went stale before" in why
+    assert "revalidate" in why
