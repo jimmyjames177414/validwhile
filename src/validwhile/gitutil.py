@@ -161,6 +161,47 @@ def _parse_name_status_z(raw: str) -> list[str]:
     return paths
 
 
+def tree(root: Path, rev: str, timeout: float = DEFAULT_TIMEOUT) -> dict[str, str] | None:
+    """Every file in ``rev`` with its blob sha, or None if git could not list it."""
+    result = run_git(root, ["ls-tree", "-r", "-z", "--full-tree", rev], timeout)
+    if not result.ok:
+        return None
+    files: dict[str, str] = {}
+    for entry in result.stdout.split("\0"):
+        meta, tab, path = entry.partition("\t")
+        if tab:
+            files[path] = meta.split()[-1]
+    return files
+
+
+def working_blobs(
+    root: Path, paths: list[str], timeout: float = DEFAULT_TIMEOUT
+) -> dict[str, str | None]:
+    """The blob sha git would give each path as it is on disk now; None for a deleted one.
+
+    ``hash-object`` without ``-w`` writes nothing, and it applies the same line-ending filters
+    a commit would, so the result compares equal to the sha in the later commit. A path whose
+    content cannot be read (a symlink, a submodule) is left out.
+    """
+    top = run_git(root, ["rev-parse", "--show-toplevel"], timeout)
+    if not top.ok:
+        return {}
+    base = Path(top.stdout.rstrip("\n"))
+    blobs: dict[str, str | None] = {}
+    for path in paths:
+        target = base / path
+        # An imported record can name any path; git itself never names one outside the tree.
+        if target.is_symlink() or Path(path).is_absolute() or ".." in Path(path).parts:
+            continue
+        if not target.exists():
+            blobs[path] = None
+            continue
+        result = run_git(base, ["hash-object", "--", path], timeout)
+        if result.ok:
+            blobs[path] = result.stdout.strip()
+    return blobs
+
+
 def is_shallow(root: Path, timeout: float = DEFAULT_TIMEOUT) -> bool:
     """True if this is a shallow clone, where a missing object proves nothing."""
     result = run_git(root, ["rev-parse", "--is-shallow-repository"], timeout)

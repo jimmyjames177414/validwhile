@@ -185,6 +185,12 @@ The shipped hook runs `check --include-uncommitted --offline --no-write`:
 
 `validwhile-online` and `validwhile-strict` are also available.
 
+When the hook refuses a commit, read the claim again. If it is wrong now, `validwhile
+invalidate <id> --reason "..."` (and mend the sentence it came from). If it is still true,
+`validwhile revalidate <id>` and commit again. Do that with the files as you are going to commit
+them. If you commit the store itself, `git add .validwhile` first: pre-commit shows the hook
+only what is staged.
+
 ## Committing the store
 
 `.validwhile/store.db` is a SQLite file. `init` writes a `.validwhile/.gitignore` for the

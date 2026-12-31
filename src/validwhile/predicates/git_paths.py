@@ -26,6 +26,27 @@ def as_patterns(value: Any) -> list[str]:
     return []
 
 
+def _not_as_seen(
+    ctx: EvalContext, seen: dict[str, Any], hits: list[str], head: str | None
+) -> list[str]:
+    """Which evidence differs from what was on disk when the claim was verified.
+
+    ``hits`` differ from the pinned commit. One whose content is exactly what was seen, now
+    committed or still pending, has not changed since. The other way round, an edit that was
+    seen and is neither committed nor on disk any more *is* a change.
+    """
+    pending = [path for path in seen if path not in hits]
+    now = gitutil.working_blobs(ctx.repo_root, pending if head else pending + hits, ctx.timeout)
+    if head is not None:
+        committed = gitutil.tree(ctx.repo_root, head, ctx.timeout) or {}
+        now.update({path: committed.get(path) for path in hits})
+    return [
+        path
+        for path in [*hits, *pending]
+        if path not in seen or path not in now or now[path] != seen[path]
+    ]
+
+
 class GitPathsUnchanged(Predicate):
     """Valid while none of ``paths`` changed in git since ``since_commit``."""
 
@@ -63,7 +84,11 @@ class GitPathsUnchanged(Predicate):
         if not ok:
             return unknown(f"git diff failed: {error}")
 
+        seen = contract.get("uncommitted")
+        seen = seen if isinstance(seen, dict) else {}
         hits = matching(patterns, changed)
+        if seen:
+            hits = _not_as_seen(ctx, seen, hits, None if until is None else head_sha)
         detail: dict[str, Any] = {
             "paths": patterns,
             "since": since_sha,
@@ -77,6 +102,12 @@ class GitPathsUnchanged(Predicate):
         }
         if hits:
             return failed(f"{', '.join(patterns)} changed after this was verified", **detail)
+        if seen:
+            return passed(
+                f"{', '.join(patterns)} as it was when this was verified "
+                f"(edits on top of {gitutil.short(since_sha)})",
+                **detail,
+            )
         return passed(f"{', '.join(patterns)} unchanged since {gitutil.short(since_sha)}", **detail)
 
     def anchor(self, memory: Memory, ctx: EvalContext) -> ValidityContract | None:
@@ -84,7 +115,15 @@ class GitPathsUnchanged(Predicate):
         if head is None:
             return None
         patterns = as_patterns(memory.valid_while.get("paths")) or list(memory.evidence)
-        return memory.valid_while.with_params(paths=patterns, since_commit=head)
+        params = {k: v for k, v in memory.valid_while.params.items() if k != "uncommitted"}
+        params.update(paths=patterns, since_commit=head)
+        # Whoever verifies a claim reads the files as they are on disk, edits included. HEAD
+        # alone would not say so, and the commit hook would refuse those very edits again.
+        ok, changed, _ = gitutil.changed_paths(ctx.repo_root, head, None, ctx.timeout)
+        edited = matching(patterns, changed) if ok else []
+        if edited:
+            params["uncommitted"] = gitutil.working_blobs(ctx.repo_root, edited, ctx.timeout)
+        return ValidityContract(type=memory.valid_while.type, params=params)
 
 
 class GitCommitReachable(Predicate):

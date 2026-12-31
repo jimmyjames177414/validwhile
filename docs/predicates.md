@@ -38,6 +38,10 @@ patterns. Rename detection is on, and **both sides of a rename fail**: a claim b
 committed, staged and unstaged changes. That is what the pre-commit hook uses, because at
 pre-commit time the change you care about is in the index and not yet in history.
 
+`add` and `revalidate` pin `HEAD`. When the evidence has edits that are not committed yet,
+they also record the content of those files under `uncommitted`, because that is what you just
+read. Those exact edits then pass, before and after you commit them; any other content fails.
+
 **UNKNOWN when:** `git` is not on `PATH`; the directory is not a work tree; `since_commit` is
 not present (shallow clone, rewritten history); the diff fails for any other reason; the
 contract has no anchor.
