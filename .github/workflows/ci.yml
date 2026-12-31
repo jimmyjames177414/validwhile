@@ -17,6 +17,10 @@ jobs:
   test:
     name: py${{ matrix.python-version }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    env:
+      # Without this `uv run` follows .python-version (3.10), throws the installed environment
+      # away, and builds a new one without the dev tools.
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
