@@ -8,10 +8,16 @@ until 2027-01-01" -- and not as a substitute for naming the evidence.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from ..models import Memory, parse_iso, to_iso
 from .base import EvalContext, Predicate, PredicateResult, failed, passed, register, unknown
+
+
+def _names_a_zone(raw: str) -> bool:
+    text = raw.strip()
+    return text.endswith(("Z", "z")) or datetime.fromisoformat(text).tzinfo is not None
 
 
 class ExpiresAt(Predicate):
@@ -30,12 +36,13 @@ class ExpiresAt(Predicate):
         except ValueError as exc:
             return unknown(f"expiry {raw!r} is not a valid RFC 3339 timestamp: {exc}")
 
+        zone = "" if _names_a_zone(raw) else " (no time zone given, read as UTC)"
         detail: dict[str, Any] = {"at": to_iso(deadline), "now": to_iso(ctx.now)}
         if ctx.now < deadline:
             remaining = deadline - ctx.now
             detail["remaining_seconds"] = int(remaining.total_seconds())
-            return passed(f"does not expire until {to_iso(deadline)}", **detail)
-        return failed(f"expired at {to_iso(deadline)}", **detail)
+            return passed(f"does not expire until {to_iso(deadline)}{zone}", **detail)
+        return failed(f"expired at {to_iso(deadline)}{zone}", **detail)
 
 
 register(ExpiresAt())

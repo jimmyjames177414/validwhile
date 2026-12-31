@@ -639,3 +639,20 @@ def test_a_stale_record_whose_evidence_came_back_explains_itself(
     (why,) = [line for line in out.splitlines() if line.strip().startswith("why")]
     assert "went stale before" in why
     assert "revalidate" in why
+
+
+@pytest.mark.parametrize(
+    ("at", "warned"),
+    [
+        ("2099-01-01T09:00:00", True),
+        ("2099-01-01T09:00:00Z", False),
+        ("2099-01-01T09:00-06:00", False),
+    ],
+)
+def test_a_deadline_without_a_time_zone_says_how_it_was_read(
+    project: Path, capsys: pytest.CaptureFixture[str], at: str, warned: bool
+) -> None:
+    argv = ["add", "The parking is paid", "--while", "expires_at", "--param", f"at={at}"]
+    _, out, _ = run([*argv, "--root", str(project)], capsys)
+    assert "verified" in out
+    assert ("read as UTC" in out) is warned

@@ -159,6 +159,9 @@ and it is the mechanism this project argues against: time is a proxy for change,
 one. Use it when the claim really is about a date, not as a substitute for naming the
 evidence.
 
+Give the time zone, `Z` or an offset such as `-06:00`. A time without one is read as UTC, and
+the report says so.
+
 ## superseded_by
 
 ```json
