@@ -10,6 +10,7 @@ worth more than output that is pretty in one terminal.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from .engine import CheckOutcome, CheckRun
@@ -34,6 +35,7 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
     """The human report. ``verbose`` also lists healthy records instead of counting them."""
     lines: list[str] = []
     counts = run.counts()
+    ids = [memory.id for memory in (*(o.memory for o in run.outcomes), *run.retired)]
 
     for state in _SECTIONS:
         outcomes = run.by_state(state)
@@ -42,7 +44,7 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
         lines.append("")
         lines.append(_heading(state, len(outcomes)))
         for outcome in outcomes:
-            lines.extend(_render_entry(outcome))
+            lines.extend(_render_entry(outcome, short_id(outcome.memory.id, ids)))
 
     if verbose:
         for state in _QUIET:
@@ -65,6 +67,19 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
     return "\n".join(lines).strip("\n") + "\n"
 
 
+def short_id(memory_id: str, ids: Iterable[str]) -> str:
+    """The shortest prefix, 8 characters or more, that names this record and no other.
+
+    A ULID starts with the time, so records added within the same second share their first
+    characters, and `scan-rules --apply` adds a whole file's worth at once.
+    """
+    others = [other for other in ids if other != memory_id]
+    length = 8
+    while length < len(memory_id) and any(o.startswith(memory_id[:length]) for o in others):
+        length += 1
+    return memory_id[:length]
+
+
 def _heading(state: State, count: int) -> str:
     # Width 8: the longest state name is SUSPECT at 7, so every heading keeps at least one
     # space before the count and the section labels line up down the report.
@@ -81,7 +96,7 @@ def _summary(run: CheckRun) -> str:
     return f"{run.needs_attention} of {run.total} {noun} {verb} attention."
 
 
-def _render_entry(outcome: CheckOutcome) -> list[str]:
+def _render_entry(outcome: CheckOutcome, short: str) -> list[str]:
     memory = outcome.memory
     detail = outcome.result.detail
     lines = [f'  "{memory.claim}"', f"    why      {outcome.result.reason}"]
@@ -111,7 +126,7 @@ def _render_entry(outcome: CheckOutcome) -> list[str]:
 
     lines.append(f"    id       {memory.id}")
     if outcome.state is State.STALE:
-        lines.append(f"    action   validwhile revalidate {memory.id[:8]}   # after re-reading it")
+        lines.append(f"    action   validwhile revalidate {short}   # after re-reading it")
     else:
         lines.append("    action   could not verify; treat as unverified until it can be")
     return lines

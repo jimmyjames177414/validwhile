@@ -592,3 +592,35 @@ def test_verbose_lists_healthy_records(project: Path, capsys: pytest.CaptureFixt
     add_claim(project, capsys)
     _, out, _ = run(["check", "--verbose", "--root", str(project)], capsys)
     assert "Authentication uses JWT" in out
+
+
+# -- what the report tells you to type ----------------------------------------------------
+
+
+def test_the_printed_command_names_one_record_even_when_ids_look_alike(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Records added within a second share the first characters of their id, and a command that
+    answers "ambiguous" is not a command."""
+    for _ in range(3):
+        add_claim(project, capsys)
+    write(project, "src/auth/middleware.ts", "v2\n")
+    commit_all(project, "rework auth")
+
+    _, out, _ = run(["check", "--root", str(project)], capsys)
+    commands = [line.split("#")[0].split()[2:] for line in out.splitlines() if "action" in line]
+    assert len(commands) == 3
+    for command in commands:
+        code, said, err = run([*command, "--root", str(project)], capsys)
+        assert code == 0, err
+        assert "stale -> verified" in said
+
+
+def test_a_lone_record_keeps_its_short_id(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    full = add_claim(project, capsys)
+    write(project, "src/auth/middleware.ts", "v2\n")
+    commit_all(project, "rework auth")
+    _, out, _ = run(["check", "--root", str(project)], capsys)
+    assert f"validwhile revalidate {full[:8]}   #" in out
