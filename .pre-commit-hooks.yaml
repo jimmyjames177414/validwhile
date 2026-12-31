@@ -2,7 +2,7 @@
 #
 #   repos:
 #     - repo: https://github.com/jimmyjames177414/validwhile
-#       rev: v0.1.0
+#       rev: main          # no release is tagged yet; pin a commit sha
 #       hooks:
 #         - id: validwhile
 #

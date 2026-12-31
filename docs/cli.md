@@ -160,8 +160,11 @@ Every command that evaluates something takes:
 ## In CI
 
 ```yaml
-- run: pipx run validwhile check --offline
+- run: uvx --from git+https://github.com/jimmyjames177414/validwhile validwhile check --offline
 ```
+
+It is not on PyPI, so a bare `pipx run validwhile` would run somebody else's code if that name
+were ever taken.
 
 Exit 1 fails the job. Add `--strict` if you would rather a check you could not run also
 stopped the build.
@@ -171,7 +174,7 @@ stopped the build.
 ```yaml
 repos:
   - repo: https://github.com/jimmyjames177414/validwhile
-    rev: v0.1.0
+    rev: main          # no release is tagged yet; pin a commit sha for reproducibility
     hooks:
       - id: validwhile
 ```
