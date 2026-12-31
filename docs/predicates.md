@@ -44,7 +44,8 @@ read. Those exact edits then pass, before and after you commit them; any other c
 
 **UNKNOWN when:** `git` is not on `PATH`; the directory is not a work tree; `since_commit` is
 not present (shallow clone, rewritten history); the diff fails for any other reason; the
-contract has no anchor.
+contract has no anchor; one of the `paths` matches no file that git tracks (a typing mistake, or
+an ignored file, which git would call unchanged for ever).
 
 **Pattern rules** (`src/validwhile/globmatch.py`, pinned by `tests/test_globmatch.py`):
 

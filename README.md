@@ -253,7 +253,8 @@ Read this section. It is the one that will save you time.
   suspicion, not falsity. Never blur this; the tool would become either noise or a liar.
 - **Binding is semi-automatic and easy to get wrong.** `scan-rules` proposes, a human confirms.
   A claim bound to the wrong paths produces confident silence, a check that passes forever
-  while the thing it was meant to watch drifts. That is worse than no claim.
+  while the thing it was meant to watch drifts. That is worse than no claim. A path that
+  matches no file git tracks is `suspect`, never valid; a wrong path that exists is up to you.
 - **`scan-rules` misses most claims.** It only finds sentences that name a path or a URL.
   *"Session cookies are not used anywhere"* is a real, important claim and it finds nothing to
   bind it to. [docs/scan-rules.md](docs/scan-rules.md) lists the gaps.

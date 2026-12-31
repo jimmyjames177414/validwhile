@@ -258,6 +258,53 @@ def test_a_later_revalidate_forgets_the_earlier_edits(
     assert memory.valid_while.get("uncommitted") is None
 
 
+@pytest.mark.parametrize("bad", ["src/atuh/**", "src/auth/middelware.ts", "notes.db"])
+def test_evidence_that_matches_no_tracked_file_is_unknown(
+    repo: Path, ctx: EvalContext, make_memory: MemoryFactory, bad: str
+) -> None:
+    """A typo never changes, and neither does an ignored file as far as git can tell. One good
+    pattern beside it must not cover for it."""
+    write(repo, "src/auth/middleware.ts", "v1\n")
+    write(repo, ".gitignore", "notes.db\n")
+    write(repo, "notes.db", "x\n")
+    commit_all(repo, "add auth")
+
+    for patterns in ([bad], ["src/auth/**", bad]):
+        memory = anchored(make_memory, repo, patterns)
+        for context in (ctx, replace(ctx, include_uncommitted=True)):
+            result = UNCHANGED.evaluate(memory, context)
+            assert result.verdict is Verdict.UNKNOWN
+            assert bad in result.reason
+        assert revalidate(memory, ctx).state is State.SUSPECT
+
+
+def test_evidence_that_is_staged_but_not_committed_counts(
+    repo: Path, ctx: EvalContext, make_memory: MemoryFactory
+) -> None:
+    write(repo, "src/auth/middleware.ts", "v1\n")
+    git(repo, "add", "-A")
+    memory = anchored(make_memory, repo, ["src/auth/**"])
+    assert revalidate(memory, ctx).state is State.VERIFIED
+
+
+@pytest.mark.parametrize("commit_first", [True, False])
+def test_evidence_that_was_deleted_is_a_change_and_cannot_be_revalidated(
+    repo: Path, ctx: EvalContext, make_memory: MemoryFactory, commit_first: bool
+) -> None:
+    write(repo, "src/auth/middleware.ts", "v1\n")
+    commit_all(repo, "add auth")
+    memory = anchored(make_memory, repo, ["src/auth/**"])
+    (repo / "src/auth/middleware.ts").unlink()
+    hook = replace(ctx, include_uncommitted=True)
+    if commit_first:
+        commit_all(repo, "drop auth")
+    assert UNCHANGED.evaluate(memory, hook).verdict is Verdict.FAIL
+    assert revalidate(memory, ctx).state is not State.VERIFIED
+    if not commit_first:
+        commit_all(repo, "drop auth")
+    assert UNCHANGED.evaluate(memory, ctx).verdict is not Verdict.PASS
+
+
 def test_detail_carries_the_shas_and_date_the_report_prints(
     repo: Path, ctx: EvalContext, make_memory: MemoryFactory
 ) -> None:

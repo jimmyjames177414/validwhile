@@ -102,6 +102,19 @@ class GitPathsUnchanged(Predicate):
         }
         if hits:
             return failed(f"{', '.join(patterns)} changed after this was verified", **detail)
+
+        # "Unchanged" is only worth something about a file that git can see. A typing mistake
+        # or an ignored file would otherwise stay unchanged for ever.
+        files = gitutil.tree(ctx.repo_root, since_sha, ctx.timeout)
+        if files is None:
+            return unknown("git could not list the files of the pinned commit", **detail)
+        present = [path for path, blob in {**files, **seen}.items() if blob is not None]
+        nowhere = [p for p in patterns if not matching([p], present)]
+        if nowhere:
+            return unknown(
+                f"{', '.join(nowhere)} matches no file that git tracks; check the path",
+                **detail,
+            )
         if seen:
             return passed(
                 f"{', '.join(patterns)} as it was when this was verified "
