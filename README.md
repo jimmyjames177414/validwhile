@@ -144,8 +144,8 @@ than confirming it. `invalidated` and `superseded` are terminal and never re-che
 The full verdict-to-state table is in [docs/states.md](docs/states.md).
 
 That rule is the difference between a useful tool and a dangerous one, so it is enforced by
-`tests/test_predicate_unknown.py`. Break it on purpose, make `UNKNOWN` return `valid`, and 33
-tests fail. That was verified by doing it, not assumed.
+`tests/test_predicate_unknown.py`. Break it on purpose, make `UNKNOWN` return `valid`, and more
+than 30 tests fail. That was verified by doing it, not assumed.
 
 ## Install
 

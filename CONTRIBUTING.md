@@ -40,7 +40,7 @@ or policy says no, the answer is "I could not look", and the record becomes `sus
 
 A change that lets an unevaluable check report `valid` makes this tool actively dangerous, and
 will not be merged however elegant it is. `tests/test_predicate_unknown.py` guards it; break
-the rule on purpose and watch 33 tests fail.
+the rule on purpose and watch more than 30 tests fail.
 
 The mirror of that rule matters too: `UNKNOWN` must not manufacture `stale` either. False
 alarms are how a check acquires a `|| true`.
