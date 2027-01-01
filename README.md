@@ -12,6 +12,10 @@
 
 </div>
 
+https://github.com/user-attachments/assets/22a5444a-fdde-4493-80e3-7cc5cbd8b12e
+
+<p align="center"><sub>82 seconds: four made-up facts, each stored with what it rests on, and what one <code>validwhile check</code> says about them after a file, a version and the time have changed. The runs are real; the voices are computer-made.</sub></p>
+
 Your `CLAUDE.md` says *"authentication uses JWT bearer tokens."* Forty commits ago someone
 replaced JWTs with session cookies. Nobody edited the `CLAUDE.md`, so it has been lying to
 your coding agent ever since, confidently, in every prompt.
