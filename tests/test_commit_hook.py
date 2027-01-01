@@ -211,6 +211,27 @@ def test_evidence_that_is_gone_names_a_way_out_that_works(
     assert code == 0, printed
 
 
+def test_a_committed_store_has_to_be_staged_and_the_refusal_says_so(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(project, "add", "Users log in with a password", "--evidence", "src/auth.ts")
+    arrange(project, "staged")
+    assert "git add" not in hook(project, capsys)[1]
+
+    write(project, ".git/info/exclude", "")
+    git(project, "add", ".validwhile")
+    code, printed = hook(project, capsys)
+    assert code == 1
+    advice = re.search(r"git add (\S*\.validwhile)", printed)
+    assert advice, printed
+    with Store.open(project) as store:
+        (memory,) = store.all()
+    run(project, "revalidate", memory.id)
+    assert hook(project, capsys)[0] == 1, "the hook sees the staged store, the old one"
+    git(project, "add", advice[1])
+    assert hook(project, capsys)[0] == 0
+
+
 def test_the_store_is_never_evidence(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """It changes whenever a fact is verified, so a fact about it could never be cleared."""
     git(project, "add", "--force", ".validwhile")

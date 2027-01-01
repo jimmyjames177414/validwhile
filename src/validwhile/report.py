@@ -31,8 +31,12 @@ _QUIET: tuple[State, ...] = (
 _MAX_LISTED_PATHS = 6
 
 
-def render_text(run: CheckRun, *, verbose: bool = False) -> str:
-    """The human report. ``verbose`` also lists healthy records instead of counting them."""
+def render_text(run: CheckRun, *, verbose: bool = False, stage: str | None = None) -> str:
+    """The human report. ``verbose`` also lists healthy records instead of counting them.
+
+    ``stage`` is the store's path when the store itself is committed: a hook then sees only what
+    is staged of it.
+    """
     lines: list[str] = []
     counts = run.counts()
     ids = [memory.id for memory in (*(o.memory for o in run.outcomes), *run.retired)]
@@ -64,6 +68,9 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
 
     lines.append("")
     lines.append(_summary(run))
+    if stage is not None and run.needs_attention:
+        lines.append(f"The store is committed too: `git add {stage}` after an action, or the")
+        lines.append("commit hook still sees the old one.")
     return "\n".join(lines).strip("\n") + "\n"
 
 

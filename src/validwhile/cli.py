@@ -24,11 +24,12 @@ from typing import Any, TextIO
 from . import __version__, cxs, predicates, report
 from .engine import CheckRun, anchor, check, revalidate
 from .errors import PredicateConfigError, UsageError, ValidwhileError
+from .gitutil import run_git
 from .models import Memory, Source, ValidityContract, apply_transition, new_id, utcnow
 from .predicates import EvalContext
 from .rules import memory_for, scan_file
 from .states import NEEDS_ATTENTION, State
-from .store import Store, export_jsonl, find_root, read_jsonl, store_dir
+from .store import DB_FILENAME, Store, export_jsonl, find_root, read_jsonl, store_dir
 
 EXIT_OK = 0
 EXIT_STALE = 1
@@ -235,8 +236,22 @@ def cmd_check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     if args.json:
         _emit(out, report.render_json(run, exit_code=code))
     else:
-        out.write(report.render_text(run, verbose=args.verbose))
+        stage = _store_to_stage(args, root)
+        out.write(report.render_text(run, verbose=args.verbose, stage=stage))
     return code
+
+
+def _store_to_stage(args: argparse.Namespace, root: Path) -> str | None:
+    """The store as `git add` takes it from here, if it is committed and a commit may be next."""
+    database = store_dir(root) / DB_FILENAME
+    if not args.include_uncommitted:
+        return None
+    if not run_git(root, ["ls-files", "--error-unmatch", "--", str(database)], args.timeout).ok:
+        return None
+    try:
+        return store_dir(root).relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return store_dir(root).as_posix()
 
 
 def _exit_code(run: CheckRun, *, strict: bool) -> int:
