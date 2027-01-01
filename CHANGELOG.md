@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `revalidate` also records evidence that is edited and not committed yet, so the commit hook
+  lets that commit through when the claim is still true.
+- Evidence that matches no file git tracks, such as a path with a typing mistake, is `suspect`
+  and no longer `verified`.
+- The id in the `action` line is as long as it has to be to name one record.
+- A `stale` record whose evidence came back says why it is still stale.
+- `expires_at` says so when a time without a zone was read as UTC.
+
 ## [0.1.0] - 2026-09-02
 
 First release. Alpha: the record format and CLI may change before 1.0.
