@@ -8,8 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- `revalidate` also records evidence that is edited and not committed yet, so the commit hook
-  lets that commit through when the claim is still true.
+- `add` and `revalidate` also record evidence that is changed and not committed yet, on disk and
+  staged, so the commit hook lets that commit through when the claim is still true. A commit that
+  leaves the evidence alone passes too.
+- When the evidence was renamed or deleted, the report no longer prints `revalidate`, which cannot
+  help, and says what does.
+- When the store itself is committed, a refusal says that it has to be staged again.
+- A file name that is not UTF-8, or not in the Windows code page, no longer makes other records
+  `suspect` or ends the report in a crash.
+- `.validwhile/` is never evidence, also when a pattern such as `**` covers it.
 - Evidence that matches no file git tracks, such as a path with a typing mistake, is `suspect`
   and no longer `verified`.
 - The id in the `action` line is as long as it has to be to name one record.

@@ -38,14 +38,37 @@ patterns. Rename detection is on, and **both sides of a rename fail**: a claim b
 committed, staged and unstaged changes. That is what the pre-commit hook uses, because at
 pre-commit time the change you care about is in the index and not yet in history.
 
-`add` and `revalidate` pin `HEAD`. When the evidence has edits that are not committed yet,
-they also record the content of those files under `uncommitted`, because that is what you just
-read. Those exact edits then pass, before and after you commit them; any other content fails.
+`add` and `revalidate` pin `HEAD`. When the evidence has changes that are not committed yet,
+they also record the blob shas of what was there to read, under `uncommitted`: the version on
+disk, and the staged one if it differs. New files count, ignored ones do not.
+
+| What you run | What is held against those versions |
+|---|---|
+| `check` | `HEAD` |
+| the commit hook | the commit in the making: pre-commit puts edits that are not staged aside |
+| `check --include-uncommitted` by hand | the work tree |
+
+Any other content fails. Two cases in between:
+
+* A commit that leaves the evidence as `HEAD` has it passes, even when you read an edit that is
+  not finished. It does not touch the evidence.
+* When the edit you read is neither committed nor on disk any more, `check` says UNKNOWN. That
+  includes a CI run on a commit that has the fact and not yet the edit.
 
 **UNKNOWN when:** `git` is not on `PATH`; the directory is not a work tree; `since_commit` is
 not present (shallow clone, rewritten history); the diff fails for any other reason; the
-contract has no anchor; one of the `paths` matches no file that git tracks (a typing mistake, or
-an ignored file, which git would call unchanged for ever).
+contract has no anchor; what was read is gone (above); one of the `paths` matches no file that
+git tracks (a typing mistake, or an ignored file, which git would call unchanged for ever).
+
+**Evidence that was renamed or deleted** cannot be revalidated, because there is nothing to
+re-read at that path. The report says so: retire the record with `invalidate`, and if the claim
+is still true, `add` it again with the new path.
+
+**A path that matches nothing on purpose** ("nothing lives in `src/legacy/`") cannot be told
+from a typing mistake, so it is `suspect`, and still turns `stale` the day a file appears there.
+Say what you mean instead: `--while file_absent --evidence 'src/legacy/**'` is `valid` until then.
+
+validwhile's own `.validwhile/` is never evidence, also when `**` covers it.
 
 **Pattern rules** (`src/validwhile/globmatch.py`, pinned by `tests/test_globmatch.py`):
 
@@ -56,7 +79,8 @@ an ignored file, which git would call unchanged for ever).
 * A pattern with no wildcard matches that exact path **or anything beneath it**, so a bare
   `src/auth` behaves the way you would expect rather than silently matching nothing.
 * Character classes (`[abc]`) are **not** supported; the brackets are literal.
-* Case sensitive. Backslashes are normalised to `/`.
+* Case sensitive. Backslashes are normalised to `/`, and an accented letter is the same in both
+  ways of writing it (macOS and git differ).
 
 This is our own matcher, not git's pathspec and not `fnmatch`. Git's `:(glob)` magic,
 gitignore syntax and `fnmatch` all disagree about `**`, and owning the rules means they are
