@@ -125,11 +125,23 @@ def _render_entry(outcome: CheckOutcome, short: str) -> list[str]:
         lines.append(f"    source   {memory.source.ref}")
 
     lines.append(f"    id       {memory.id}")
-    if outcome.state is State.STALE:
-        lines.append(f"    action   validwhile revalidate {short}   # after re-reading it")
-    else:
-        lines.append("    action   could not verify; treat as unverified until it can be")
+    lines.extend(render_action(outcome, short))
     return lines
+
+
+def render_action(outcome: CheckOutcome, short: str) -> list[str]:
+    """What to type next. Never a command that cannot help."""
+    gone = outcome.result.detail.get("matches_nothing")
+    if isinstance(gone, list) and gone:
+        return [
+            f"    action   {', '.join(map(str, gone))} matches no file git tracks now, so",
+            "             `revalidate` cannot help. Retire this one:",
+            f'             validwhile invalidate {short} --reason "evidence is gone"',
+            "             Still true? `validwhile add` it again with the path of its evidence now.",
+        ]
+    if outcome.state is State.STALE:
+        return [f"    action   validwhile revalidate {short}   # after re-reading it"]
+    return ["    action   could not verify; treat as unverified until it can be"]
 
 
 def render_json(run: CheckRun, *, exit_code: int) -> dict[str, Any]:

@@ -176,6 +176,41 @@ def test_a_commit_that_takes_back_what_was_read_is_refused(
     assert hook(project, capsys)[0] == 0
 
 
+@pytest.mark.parametrize("committed", [True, False])
+@pytest.mark.parametrize("situation", ["renamed", "deleted"])
+def test_evidence_that_is_gone_names_a_way_out_that_works(
+    project: Path, capsys: pytest.CaptureFixture[str], situation: str, committed: bool
+) -> None:
+    run(
+        project,
+        *("add", "Users log in with a password"),
+        *("--evidence", "src/auth.ts", "--evidence", "src/b.ts"),
+    )
+    arrange(project, situation)
+    git(project, "add", "-A")
+    if committed:
+        git(project, "commit", "--quiet", "-m", "no more auth.ts")
+
+    code, printed = hook(project, capsys)
+    assert code == 1
+    assert "validwhile revalidate" not in printed
+    assert "src/auth.ts matches no file git tracks now" in printed
+
+    # Whoever types it all the same is told the same.
+    assert run(project, "revalidate", "--all-stale") == 0
+    with Store.open(project) as store:
+        (memory,) = store.all()
+    capsys.readouterr()
+    run(project, "revalidate", memory.id)
+    assert "validwhile invalidate" in capsys.readouterr().out
+
+    follow_the_advice(project, printed)
+    if situation == "renamed":
+        run(project, "add", "Users log in with a password", "--evidence", "src/login.ts")
+    code, printed = hook(project, capsys, "--strict")
+    assert code == 0, printed
+
+
 def test_the_store_is_never_evidence(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """It changes whenever a fact is verified, so a fact about it could never be cleared."""
     git(project, "add", "--force", ".validwhile")

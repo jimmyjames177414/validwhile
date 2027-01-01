@@ -350,6 +350,9 @@ def cmd_revalidate(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
                 f"{outcome.memory.state.value}  {outcome.result.reason}",
                 file=out,
             )
+            if outcome.state in NEEDS_ATTENTION and outcome.result.detail.get("matches_nothing"):
+                short = report.short_id(outcome.memory.id, [memory.id for memory in everything])
+                print("\n".join(report.render_action(outcome, short)), file=out)
     return EXIT_OK
 
 
