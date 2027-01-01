@@ -16,6 +16,8 @@ Rules (all tested):
   names a directory: ``src/auth`` matches ``src/auth`` and ``src/auth/x.ts``. Typing a bare
   directory and getting nothing would be a nasty silent failure.
 * Character classes (``[abc]``) are NOT supported; the brackets are matched literally.
+* ``é`` as one character and as ``e`` with an accent behind it are the same. macOS hands out the
+  second form and git reports the first.
 * Matching is case-sensitive, and separators are normalised to ``/`` first so Windows-style
   input still works.
 """
@@ -23,6 +25,7 @@ Rules (all tested):
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from functools import lru_cache
 
@@ -31,7 +34,7 @@ _WILDCARD = re.compile(r"[*?]")
 
 def normalise(path: str) -> str:
     """Backslashes to slashes, collapse ``./``, strip leading and trailing separators."""
-    text = path.replace("\\", "/")
+    text = unicodedata.normalize("NFC", path).replace("\\", "/")
     while text.startswith("./"):
         text = text[2:]
     return text.strip("/")

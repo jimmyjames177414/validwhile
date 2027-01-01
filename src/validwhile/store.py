@@ -206,7 +206,7 @@ class Store:
                 memory.claim,
                 memory.origin,
                 memory.last_checked_at or memory.observed_at,
-                json.dumps(memory.to_json(), ensure_ascii=False, sort_keys=True),
+                _dumps(memory),
             )
             for memory in memories
         ]
@@ -225,6 +225,16 @@ class Store:
         return cursor.rowcount > 0
 
 
+def _dumps(memory: Memory) -> str:
+    """Readable text, unless a file name in it is not UTF-8 and has to be escaped."""
+    text = json.dumps(memory.to_json(), ensure_ascii=False, sort_keys=True)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return json.dumps(memory.to_json(), sort_keys=True)
+    return text
+
+
 def _connect(path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(str(path))
     connection.execute("PRAGMA journal_mode=WAL")
@@ -239,7 +249,7 @@ def export_jsonl(memories: Iterable[Memory], stream: IO[str]) -> int:
     """Write one JSON record per line. Returns how many were written."""
     written = 0
     for memory in memories:
-        stream.write(json.dumps(memory.to_json(), ensure_ascii=False, sort_keys=True))
+        stream.write(_dumps(memory))
         stream.write("\n")
         written += 1
     return written

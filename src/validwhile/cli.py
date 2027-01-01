@@ -17,6 +17,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -627,6 +628,10 @@ def main(
     err: TextIO | None = None,
 ) -> int:
     """Entry point. Returns an exit code rather than calling ``sys.exit``, so tests can drive it."""
+    for stream in (sys.stdout, sys.stderr):
+        # A file name the terminal cannot show must not end the report in a traceback.
+        if isinstance(stream, TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     stdout = out if out is not None else sys.stdout
     stderr = err if err is not None else sys.stderr
     parser = build_parser()

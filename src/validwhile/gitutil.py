@@ -54,8 +54,14 @@ def _env() -> dict[str, str]:
     return env
 
 
-def run_git(root: Path, args: list[str], timeout: float = DEFAULT_TIMEOUT) -> GitResult:
-    """Run ``git -C <root> <args>``. Never raises for a non-zero exit; see ``GitResult``."""
+def run_git(
+    root: Path, args: list[str], timeout: float = DEFAULT_TIMEOUT, stdin: str = ""
+) -> GitResult:
+    """Run ``git -C <root> <args>``. Never raises for a non-zero exit; see ``GitResult``.
+
+    Git prints file names as bytes, in UTF-8 on every platform unless the name itself is not.
+    The locale has no say in it, and a name that is not UTF-8 survives the round trip.
+    """
     exe = git_path()
     if exe is None:
         return GitResult(ran=False, code=-1, stdout="", stderr="git executable not found on PATH")
@@ -63,7 +69,7 @@ def run_git(root: Path, args: list[str], timeout: float = DEFAULT_TIMEOUT) -> Gi
         completed = subprocess.run(  # noqa: S603 -- argv list, no shell, executable resolved
             [exe, "-C", str(root), *args],
             capture_output=True,
-            text=True,
+            input=stdin.encode("utf-8", "surrogateescape"),
             timeout=timeout,
             env=_env(),
             check=False,
@@ -73,7 +79,10 @@ def run_git(root: Path, args: list[str], timeout: float = DEFAULT_TIMEOUT) -> Gi
     except OSError as exc:  # pragma: no cover -- exercised only on a broken git install
         return GitResult(ran=False, code=-1, stdout="", stderr=f"could not run git: {exc}")
     return GitResult(
-        ran=True, code=completed.returncode, stdout=completed.stdout, stderr=completed.stderr
+        ran=True,
+        code=completed.returncode,
+        stdout=completed.stdout.decode("utf-8", "surrogateescape"),
+        stderr=completed.stderr.decode("utf-8", "surrogateescape"),
     )
 
 
