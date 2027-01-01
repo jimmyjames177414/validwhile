@@ -17,17 +17,19 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Any, TextIO
 
 from . import __version__, cxs, predicates, report
 from .engine import CheckRun, anchor, check, revalidate
 from .errors import PredicateConfigError, UsageError, ValidwhileError
+from .gitutil import run_git
 from .models import Memory, Source, ValidityContract, apply_transition, new_id, utcnow
 from .predicates import EvalContext
 from .rules import memory_for, scan_file
 from .states import NEEDS_ATTENTION, State
-from .store import Store, export_jsonl, find_root, read_jsonl, store_dir
+from .store import DB_FILENAME, Store, export_jsonl, find_root, read_jsonl, store_dir
 
 EXIT_OK = 0
 EXIT_STALE = 1
@@ -234,8 +236,22 @@ def cmd_check(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     if args.json:
         _emit(out, report.render_json(run, exit_code=code))
     else:
-        out.write(report.render_text(run, verbose=args.verbose))
+        stage = _store_to_stage(args, root)
+        out.write(report.render_text(run, verbose=args.verbose, stage=stage))
     return code
+
+
+def _store_to_stage(args: argparse.Namespace, root: Path) -> str | None:
+    """The store as `git add` takes it from here, if it is committed and a commit may be next."""
+    database = store_dir(root) / DB_FILENAME
+    if not args.include_uncommitted:
+        return None
+    if not run_git(root, ["ls-files", "--error-unmatch", "--", str(database)], args.timeout).ok:
+        return None
+    try:
+        return store_dir(root).relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return store_dir(root).as_posix()
 
 
 def _exit_code(run: CheckRun, *, strict: bool) -> int:
@@ -349,6 +365,9 @@ def cmd_revalidate(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
                 f"{outcome.memory.state.value}  {outcome.result.reason}",
                 file=out,
             )
+            if outcome.state in NEEDS_ATTENTION and outcome.result.detail.get("matches_nothing"):
+                short = report.short_id(outcome.memory.id, [memory.id for memory in everything])
+                print("\n".join(report.render_action(outcome, short)), file=out)
     return EXIT_OK
 
 
@@ -627,6 +646,10 @@ def main(
     err: TextIO | None = None,
 ) -> int:
     """Entry point. Returns an exit code rather than calling ``sys.exit``, so tests can drive it."""
+    for stream in (sys.stdout, sys.stderr):
+        # A file name the terminal cannot show must not end the report in a traceback.
+        if isinstance(stream, TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     stdout = out if out is not None else sys.stdout
     stderr = err if err is not None else sys.stderr
     parser = build_parser()

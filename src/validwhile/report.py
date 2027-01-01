@@ -10,6 +10,7 @@ worth more than output that is pretty in one terminal.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from .engine import CheckOutcome, CheckRun
@@ -30,10 +31,15 @@ _QUIET: tuple[State, ...] = (
 _MAX_LISTED_PATHS = 6
 
 
-def render_text(run: CheckRun, *, verbose: bool = False) -> str:
-    """The human report. ``verbose`` also lists healthy records instead of counting them."""
+def render_text(run: CheckRun, *, verbose: bool = False, stage: str | None = None) -> str:
+    """The human report. ``verbose`` also lists healthy records instead of counting them.
+
+    ``stage`` is the store's path when the store itself is committed: a hook then sees only what
+    is staged of it.
+    """
     lines: list[str] = []
     counts = run.counts()
+    ids = [memory.id for memory in (*(o.memory for o in run.outcomes), *run.retired)]
 
     for state in _SECTIONS:
         outcomes = run.by_state(state)
@@ -42,7 +48,7 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
         lines.append("")
         lines.append(_heading(state, len(outcomes)))
         for outcome in outcomes:
-            lines.extend(_render_entry(outcome))
+            lines.extend(_render_entry(outcome, short_id(outcome.memory.id, ids)))
 
     if verbose:
         for state in _QUIET:
@@ -62,7 +68,23 @@ def render_text(run: CheckRun, *, verbose: bool = False) -> str:
 
     lines.append("")
     lines.append(_summary(run))
+    if stage is not None and run.needs_attention:
+        lines.append(f"The store is committed too: `git add {stage}` after an action, or the")
+        lines.append("commit hook still sees the old one.")
     return "\n".join(lines).strip("\n") + "\n"
+
+
+def short_id(memory_id: str, ids: Iterable[str]) -> str:
+    """The shortest prefix, 8 characters or more, that names this record and no other.
+
+    A ULID starts with the time, so records added within the same second share their first
+    characters, and `scan-rules --apply` adds a whole file's worth at once.
+    """
+    others = [other for other in ids if other != memory_id]
+    length = 8
+    while length < len(memory_id) and any(o.startswith(memory_id[:length]) for o in others):
+        length += 1
+    return memory_id[:length]
 
 
 def _heading(state: State, count: int) -> str:
@@ -81,7 +103,7 @@ def _summary(run: CheckRun) -> str:
     return f"{run.needs_attention} of {run.total} {noun} {verb} attention."
 
 
-def _render_entry(outcome: CheckOutcome) -> list[str]:
+def _render_entry(outcome: CheckOutcome, short: str) -> list[str]:
     memory = outcome.memory
     detail = outcome.result.detail
     lines = [f'  "{memory.claim}"', f"    why      {outcome.result.reason}"]
@@ -110,11 +132,23 @@ def _render_entry(outcome: CheckOutcome) -> list[str]:
         lines.append(f"    source   {memory.source.ref}")
 
     lines.append(f"    id       {memory.id}")
-    if outcome.state is State.STALE:
-        lines.append(f"    action   validwhile revalidate {memory.id[:8]}   # after re-reading it")
-    else:
-        lines.append("    action   could not verify; treat as unverified until it can be")
+    lines.extend(render_action(outcome, short))
     return lines
+
+
+def render_action(outcome: CheckOutcome, short: str) -> list[str]:
+    """What to type next. Never a command that cannot help."""
+    gone = outcome.result.detail.get("matches_nothing")
+    if isinstance(gone, list) and gone:
+        return [
+            f"    action   {', '.join(map(str, gone))} matches no file git tracks now, so",
+            "             `revalidate` cannot help. Retire this one:",
+            f'             validwhile invalidate {short} --reason "evidence is gone"',
+            "             Still true? `validwhile add` it again with the path of its evidence now.",
+        ]
+    if outcome.state is State.STALE:
+        return [f"    action   validwhile revalidate {short}   # after re-reading it"]
+    return ["    action   could not verify; treat as unverified until it can be"]
 
 
 def render_json(run: CheckRun, *, exit_code: int) -> dict[str, Any]:

@@ -42,7 +42,7 @@ record's standing**:
   `stale → suspect` is not a legal transition at all.
 
 `tests/test_predicate_unknown.py` enforces this. Sabotaging the rule so `UNKNOWN` returns
-`valid` fails 33 tests.
+`valid` fails more than 30 tests.
 
 ## Verdict to state
 

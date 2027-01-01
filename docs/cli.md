@@ -94,7 +94,7 @@ validwhile revalidate --all-stale
 
 Re-anchors the contract to the world as it is now, then re-checks. This is the **only** way
 out of `stale`, and it is a deliberate act: you are asserting that you re-read the claim and
-it is still true. If the re-anchor fails, the record stays stale.
+it is still true. If the re-anchor fails, or the evidence is gone, the record stays stale.
 
 Ids can be abbreviated to any unambiguous prefix, the way git takes short shas.
 
@@ -160,8 +160,11 @@ Every command that evaluates something takes:
 ## In CI
 
 ```yaml
-- run: pipx run validwhile check --offline
+- run: uvx --from git+https://github.com/jimmyjames177414/validwhile validwhile check --offline
 ```
+
+It is not on PyPI, so a bare `pipx run validwhile` would run somebody else's code if that name
+were ever taken.
 
 Exit 1 fails the job. Add `--strict` if you would rather a check you could not run also
 stopped the build.
@@ -171,7 +174,7 @@ stopped the build.
 ```yaml
 repos:
   - repo: https://github.com/jimmyjames177414/validwhile
-    rev: v0.1.0
+    rev: main          # no release is tagged yet; pin a commit sha for reproducibility
     hooks:
       - id: validwhile
 ```
@@ -184,6 +187,13 @@ The shipped hook runs `check --include-uncommitted --offline --no-write`:
   the check itself passed.
 
 `validwhile-online` and `validwhile-strict` are also available.
+
+When the hook refuses a commit, read the claim again. If it is wrong now, `validwhile
+invalidate <id> --reason "..."` (and mend the sentence it came from). If it is still true,
+`validwhile revalidate <id>` and commit again. If its evidence was renamed or deleted,
+`revalidate` cannot help, and the report names what does. If you commit the store itself,
+`git add .validwhile` first, as the report then says: pre-commit shows the hook only what is
+staged. A commit that leaves the evidence of a healthy claim alone is never refused.
 
 ## Committing the store
 

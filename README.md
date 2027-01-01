@@ -12,6 +12,10 @@
 
 </div>
 
+https://github.com/user-attachments/assets/22a5444a-fdde-4493-80e3-7cc5cbd8b12e
+
+<p align="center"><sub>82 seconds: four made-up facts, each stored with what it rests on, and what one <code>validwhile check</code> says about them after a file, a version and the time have changed. The runs are real; the voices are computer-made.</sub></p>
+
 Your `CLAUDE.md` says *"authentication uses JWT bearer tokens."* Forty commits ago someone
 replaced JWTs with session cookies. Nobody edited the `CLAUDE.md`, so it has been lying to
 your coding agent ever since, confidently, in every prompt.
@@ -144,8 +148,8 @@ than confirming it. `invalidated` and `superseded` are terminal and never re-che
 The full verdict-to-state table is in [docs/states.md](docs/states.md).
 
 That rule is the difference between a useful tool and a dangerous one, so it is enforced by
-`tests/test_predicate_unknown.py`. Break it on purpose, make `UNKNOWN` return `valid`, and 33
-tests fail. That was verified by doing it, not assumed.
+`tests/test_predicate_unknown.py`. Break it on purpose, make `UNKNOWN` return `valid`, and more
+than 30 tests fail. That was verified by doing it, not assumed.
 
 ## Install
 
@@ -253,7 +257,8 @@ Read this section. It is the one that will save you time.
   suspicion, not falsity. Never blur this; the tool would become either noise or a liar.
 - **Binding is semi-automatic and easy to get wrong.** `scan-rules` proposes, a human confirms.
   A claim bound to the wrong paths produces confident silence, a check that passes forever
-  while the thing it was meant to watch drifts. That is worse than no claim.
+  while the thing it was meant to watch drifts. That is worse than no claim. A path that
+  matches no file git tracks is `suspect`, never valid; a wrong path that exists is up to you.
 - **`scan-rules` misses most claims.** It only finds sentences that name a path or a URL.
   *"Session cookies are not used anywhere"* is a real, important claim and it finds nothing to
   bind it to. [docs/scan-rules.md](docs/scan-rules.md) lists the gaps.

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -143,6 +143,13 @@ def apply_result(
         target = result.state_override
     else:
         target = next_state(previous, result.verdict, revalidate=revalidate)
+    if target is State.STALE and result.verdict is Verdict.PASS:
+        # The predicate's own reason ("unchanged since ...") explains a pass, not this state.
+        result = replace(
+            result,
+            reason="went stale before and nobody has re-read it since, though the check passes "
+            f"again ({result.reason}); `revalidate` clears it",
+        )
     moved = apply_transition(memory, target, result.reason)
     return CheckOutcome(memory=memory, result=result, previous_state=previous, moved=moved)
 
