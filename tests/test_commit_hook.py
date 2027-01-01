@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from helpers import commit_all, git, write
-from validwhile import cli
+from validwhile import cli, gitutil
 from validwhile.store import Store
 
 HOOK = ["check", "--include-uncommitted", "--offline", "--no-write"]
@@ -103,6 +103,129 @@ def follow_the_advice(repo: Path, printed: str) -> None:
         assert run(repo, verb, memory_id, *(["--reason", reason] if reason else [])) == 0
 
 
+@pytest.mark.parametrize("touches", [True, False])
+@pytest.mark.parametrize("situation", SITUATIONS)
+def test_a_fact_from_before_the_edit(
+    project: Path, capsys: pytest.CaptureFixture[str], situation: str, touches: bool
+) -> None:
+    evidence = "src/**" if situation == "new" else "src/auth.ts"
+    assert run(project, "add", "Users log in with a password", "--evidence", evidence) == 0
+    arrange(project, situation)
+    stage(project, situation, touches=touches)
+
+    code, printed = hook(project, capsys)
+    assert code == (1 if touches and situation != "clean" else 0), printed
+    if code:
+        follow_the_advice(project, printed)
+        code, printed = hook(project, capsys)
+        assert code == 0, printed
+    git(project, "commit", "--quiet", "-m", "a commit")
+    assert run(project, "check", "--no-write") == 0
+
+
+@pytest.mark.parametrize("touches", [True, False])
+@pytest.mark.parametrize("situation", SITUATIONS)
+def test_a_fact_made_with_the_edit_on_disk(
+    project: Path, capsys: pytest.CaptureFixture[str], situation: str, touches: bool
+) -> None:
+    """Nothing changed since the files were read, so no commit of them is refused, not even by
+    the strict hook."""
+    arrange(project, situation)
+    evidence = {"renamed": "src/login.ts", "deleted": "src", "new": "src/new.ts"}.get(
+        situation, "src/auth.ts"
+    )
+    assert run(project, "add", "Users log in with a password", "--evidence", evidence) == 0
+    with Store.open(project) as store:
+        assert [memory.state.value for memory in store.all()] == ["verified"]
+    stage(project, situation, touches=touches)
+
+    code, printed = hook(project, capsys, "--strict")
+    assert code == 0, printed
+    git(project, "commit", "--quiet", "-m", "a commit")
+    assert run(project, "check", "--no-write", "--strict") == 0
+
+
+def test_revalidate_with_an_unfinished_edit_does_not_block_other_commits(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run(project, "add", "Users log in with a password", "--evidence", "src/auth.ts")
+    arrange(project, "staged")
+    git(project, "commit", "--quiet", "-m", "change the login")
+    assert run(project, "check") == 1
+    write(project, "src/auth.ts", "unfinished\n")
+    assert run(project, "revalidate", "--all-stale") == 0
+
+    stage(project, "edited", touches=False)
+    code, printed = hook(project, capsys)
+    assert code == 0, printed
+
+
+def test_a_commit_that_takes_back_what_was_read_is_refused(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The evidence is then as it was in the pinned commit, but this commit does change it."""
+    arrange(project, "staged")
+    run(project, "add", "Users log in with a passkey", "--evidence", "src/auth.ts")
+    git(project, "commit", "--quiet", "-m", "change the login")
+    write(project, "src/auth.ts", "one\ntwo\nthree\nfour\n")
+    git(project, "add", "-A")
+
+    code, printed = hook(project, capsys)
+    assert code == 1
+    follow_the_advice(project, printed)
+    assert hook(project, capsys)[0] == 0
+
+
+def test_the_store_is_never_evidence(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """It changes whenever a fact is verified, so a fact about it could never be cleared."""
+    git(project, "add", "--force", ".validwhile")
+    git(project, "commit", "--quiet", "-m", "commit the store")
+    run(project, "add", "All of it", "--evidence", "**")
+    git(project, "add", "--force", ".validwhile")
+    code, printed = hook(project, capsys)
+    assert code == 0, printed
+
+
+def test_a_submodule_and_a_symlink_can_be_cleared_too(
+    project: Path, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    git(other, "init", "--quiet", ".")
+    git(other, "config", "user.email", "test@example.invalid")
+    git(other, "config", "user.name", "Test Fixture")
+    write(other, "a.txt", "a\n")
+    commit_all(other, "one")
+    git(project, "-c", "protocol.file.allow=always", "clone", "--quiet", str(other), "vendor/sub")
+    git(project / "vendor/sub", "config", "user.email", "test@example.invalid")
+    git(project / "vendor/sub", "config", "user.name", "Test Fixture")
+    try:
+        (project / "vendor/link").symlink_to("../src/auth.ts")
+    except OSError:
+        pytest.skip("no right to make a symlink here")
+    commit_all(project, "vendor")
+    run(project, "add", "about the vendored code", "--evidence", "vendor")
+
+    write(project, "vendor/sub/a.txt", "somebody works in it\n")
+    assert run(project, *HOOK, "--strict") == 0
+
+    commit_all(project / "vendor/sub", "two")
+    (project / "vendor/link").unlink()
+    (project / "vendor/link").symlink_to("../src/b.ts")
+    for stage_it in (False, True):
+        if stage_it:
+            git(project, "add", "-A")
+        capsys.readouterr()
+        code = run(project, *HOOK)
+        assert code == 1
+        follow_the_advice(project, capsys.readouterr().out)
+        assert run(project, *HOOK, "--strict") == 0
+        with Store.open(project) as store:
+            (memory,) = store.all()
+            memory.valid_while.params.pop("uncommitted")
+            store.put(memory)
+
+
 # -- file names ---------------------------------------------------------------------------
 
 
@@ -120,6 +243,9 @@ def test_an_odd_file_name_is_evidence_like_any_other(
     assert hook(project, capsys, "--strict")[0] == 0
 
     write(project, f"src/{name}", "v2\n")
+    expected = git(project, "hash-object", "--", f"src/{name}").strip()
+    paths = [f"src/{name}", "src/auth.ts"]
+    assert gitutil.disk_blobs(project, paths)[f"src/{name}"] == expected
     git(project, "add", "-A")
     code, printed = hook(project, capsys)
     assert code == 1

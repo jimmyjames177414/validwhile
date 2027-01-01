@@ -228,9 +228,21 @@ def test_revalidating_uncommitted_evidence_lets_the_commit_through(
     assert UNCHANGED.evaluate(memory, ctx).verdict is Verdict.FAIL
 
 
-@pytest.mark.parametrize("then", ["another edit", "edit undone"])
+@pytest.mark.parametrize(
+    ("then", "hook"),
+    [
+        ("v3\n", Verdict.FAIL),
+        # Undone. The hook cannot tell this from an edit that pre-commit put aside, and a commit
+        # that leaves the file alone must pass.
+        ("v1\n", Verdict.PASS),
+    ],
+)
 def test_only_the_edit_that_was_seen_is_let_through(
-    repo: Path, ctx: EvalContext, make_memory: MemoryFactory, then: str
+    repo: Path,
+    ctx: EvalContext,
+    make_memory: MemoryFactory,
+    then: str,
+    hook: Verdict,
 ) -> None:
     write(repo, "src/auth/middleware.ts", "v1\n")
     commit_all(repo, "add auth")
@@ -238,10 +250,11 @@ def test_only_the_edit_that_was_seen_is_let_through(
     write(repo, "src/auth/middleware.ts", "v2\n")
     revalidate(memory, ctx)
 
-    write(repo, "src/auth/middleware.ts", "v3\n" if then == "another edit" else "v1\n")
+    write(repo, "src/auth/middleware.ts", then)
 
-    for context in (ctx, replace(ctx, include_uncommitted=True)):
-        assert UNCHANGED.evaluate(memory, context).verdict is Verdict.FAIL
+    # HEAD did not change, but what was read is nowhere, so `check` cannot call it valid.
+    assert UNCHANGED.evaluate(memory, ctx).verdict is Verdict.UNKNOWN
+    assert UNCHANGED.evaluate(memory, replace(ctx, include_uncommitted=True)).verdict is hook
 
 
 def test_a_later_revalidate_forgets_the_earlier_edits(

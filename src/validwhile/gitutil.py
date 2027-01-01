@@ -135,10 +135,13 @@ def changed_paths(
     Returns ``(ok, paths, error)``. ``ok=False`` means the diff could not be computed at all,
     which the caller must turn into UNKNOWN rather than into "unchanged".
     """
-    args = ["diff", "--name-status", "-M", "-z", since]
-    if until is not None:
-        args.append(until)
-    result = run_git(root, args, timeout)
+    return _diff(root, [since] if until is None else [since, until], timeout)
+
+
+def _diff(root: Path, args: list[str], timeout: float) -> tuple[bool, list[str], str]:
+    # A submodule counts when it is at another commit, not when somebody is working in it.
+    flags = ["--name-status", "-M", "-z", "--ignore-submodules=dirty"]
+    result = run_git(root, ["diff", *flags, *args], timeout)
     if not result.ok:
         return False, [], (result.stderr or result.stdout).strip() or "git diff failed"
     return True, _parse_name_status_z(result.stdout), ""
@@ -175,40 +178,113 @@ def tree(root: Path, rev: str, timeout: float = DEFAULT_TIMEOUT) -> dict[str, st
     result = run_git(root, ["ls-tree", "-r", "-z", "--full-tree", rev], timeout)
     if not result.ok:
         return None
+    return _parse_listing_z(result.stdout, column=2)
+
+
+def _parse_listing_z(raw: str, column: int) -> dict[str, str]:
+    """Path to blob sha, from ``ls-tree`` (``MODE TYPE SHA``) or ``ls-files`` (``MODE SHA N``)."""
     files: dict[str, str] = {}
-    for entry in result.stdout.split("\0"):
+    for entry in raw.split("\0"):
         meta, tab, path = entry.partition("\t")
         if tab:
-            files[path] = meta.split()[-1]
+            files[path] = meta.split()[column]
     return files
 
 
-def working_blobs(
+def index_blobs(root: Path, timeout: float = DEFAULT_TIMEOUT) -> dict[str, str] | None:
+    """Every file in the index with its blob sha, or None if git could not list it."""
+    result = run_git(root, ["ls-files", "--stage", "-z", "--full-name", ":/"], timeout)
+    if not result.ok:
+        return None
+    return _parse_listing_z(result.stdout, column=1)
+
+
+def work_tree_blobs(
+    root: Path, paths: list[str], timeout: float = DEFAULT_TIMEOUT
+) -> dict[str, str | None] | None:
+    """The blob of each path as ``git diff <commit>`` sees it; None for one that is not there.
+
+    That is the index, with the edits on top that are not staged. A file git does not track is
+    not there, whatever is on disk. During a commit the pre-commit program has put the edits
+    aside, so this is what is about to be committed.
+    """
+    index = index_blobs(root, timeout)
+    ok, unstaged, _ = _diff(root, [], timeout)
+    if index is None or not ok:
+        return None
+    edited = set(unstaged)
+    disk = disk_blobs(root, [p for p in paths if p in index and p in edited], timeout)
+    return {path: disk[path] if path in disk else index.get(path) for path in paths}
+
+
+def uncommitted_paths(root: Path, timeout: float = DEFAULT_TIMEOUT) -> list[str] | None:
+    """Every path that is not as HEAD has it: on disk, in the index, or new and not ignored."""
+    on_disk, edited, _ = _diff(root, ["HEAD"], timeout)
+    in_index, staged, _ = _diff(root, ["--cached", "HEAD"], timeout)
+    new = run_git(
+        root, ["ls-files", "--others", "--exclude-standard", "-z", "--full-name", ":/"], timeout
+    )
+    if not (on_disk and in_index and new.ok):
+        return None
+    return [*dict.fromkeys([*edited, *staged, *filter(None, new.stdout.split("\0"))])]
+
+
+def disk_blobs(
     root: Path, paths: list[str], timeout: float = DEFAULT_TIMEOUT
 ) -> dict[str, str | None]:
     """The blob sha git would give each path as it is on disk now; None for a deleted one.
 
     ``hash-object`` without ``-w`` writes nothing, and it applies the same line-ending filters
     a commit would, so the result compares equal to the sha in the later commit. A path whose
-    content cannot be read (a symlink, a submodule) is left out.
+    content cannot be read is left out.
     """
     top = run_git(root, ["rev-parse", "--show-toplevel"], timeout)
     if not top.ok:
         return {}
     base = Path(top.stdout.rstrip("\n"))
     blobs: dict[str, str | None] = {}
+    files: list[str] = []
     for path in paths:
-        target = base / path
         # An imported record can name any path; git itself never names one outside the tree.
-        if target.is_symlink() or Path(path).is_absolute() or ".." in Path(path).parts:
+        if Path(path).is_absolute() or ".." in Path(path).parts:
             continue
-        if not target.exists():
+        target = base / path
+        if target.is_symlink():
+            link = run_git(base, ["hash-object", "--stdin"], timeout, target.readlink().as_posix())
+            if link.ok:
+                blobs[path] = link.stdout.strip()
+        elif target.is_file():
+            files.append(path)
+        elif target.is_dir():  # a submodule: git records the commit it is at
+            commit = head_commit(target, timeout)
+            if commit is not None:
+                blobs[path] = commit
+        else:
             blobs[path] = None
-            continue
-        result = run_git(base, ["hash-object", "--", path], timeout)
-        if result.ok:
-            blobs[path] = result.stdout.strip()
+    blobs.update(_hash_files(base, files, timeout))
     return blobs
+
+
+def _hash_files(base: Path, paths: list[str], timeout: float) -> dict[str, str]:
+    """One process for all of them; one each only when a file among them cannot be read."""
+    if not paths:
+        return {}
+    names = "".join(f"{_quoted(path)}\n" for path in paths)
+    result = run_git(base, ["hash-object", "--stdin-paths"], timeout, names)
+    shas = result.stdout.split()
+    if result.ok and len(shas) == len(paths):
+        return dict(zip(paths, shas, strict=True))
+    if len(paths) == 1:
+        return {}
+    return {k: v for path in paths for k, v in _hash_files(base, [path], timeout).items()}
+
+
+def _quoted(path: str) -> str:
+    """A path as git reads it from a list of lines."""
+    if not path.startswith('"') and "\n" not in path:
+        return path
+    escaped = path.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
 
 
 def is_shallow(root: Path, timeout: float = DEFAULT_TIMEOUT) -> bool:
