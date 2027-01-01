@@ -291,9 +291,9 @@ def test_an_odd_file_name_is_evidence_like_any_other(
 ) -> None:
     try:
         write(project, f"src/{name}", "v1\n")
-    except (OSError, UnicodeError):
-        pytest.skip("this file system does not take the name")
-    commit_all(project, "an odd name")
+        commit_all(project, "an odd name")
+    except (OSError, UnicodeError, subprocess.CalledProcessError):
+        pytest.skip("this file system, or git on it, does not take the name")
     run(project, "add", "about another file", "--evidence", "src/auth.ts")
     run(project, "add", "about all of them", "--evidence", "src/**")
     assert hook(project, capsys, "--strict")[0] == 0
